@@ -61,6 +61,16 @@ abstract final class AppConstants {
   /// Number of picks shown on the Play Next tab.
   static const kPickCount = 5;
 
+  /// "Almost Done" needs at least this many hours left. A game with nothing
+  /// left to play is finished, and the card shows one decimal, so anything
+  /// under 0.1h would read "0.0h left".
+  static const kAlmostDoneMinRemainingHours = 0.1;
+
+  /// "Quickest" needs at least this many hours left. HowLongToBeat averages
+  /// are rough, so a game within half an hour of its estimate is effectively
+  /// done rather than a quick next play.
+  static const kQuickestMinRemainingHours = 0.5;
+
   // ── Progress bar colour bands ───────────────────────────────────────────────
   /// Progress ratio at which the bar transitions from primary → amber.
   static const kProgressColorMidThreshold = 0.33;

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../constants.dart';
 import '../services/database/app_database.dart';
@@ -191,7 +192,7 @@ class PlayNextNotifier extends Notifier<PlayNextState> {
     final auth = await ref.read(authProvider.future);
     final steamId = auth.steamId ?? '';
     final backlog = await ref.read(databaseProvider).gamesDao.getBacklog(steamId);
-    final picks = _pickFocused(backlog, nextView, state.progressThreshold);
+    final picks = pickFocused(backlog, nextView, state.progressThreshold);
     state = state.copyWith(picks: picks, loading: false, spun: true);
   }
 
@@ -272,14 +273,26 @@ class PlayNextNotifier extends Notifier<PlayNextState> {
     return reasons;
   }
 
-  List<Game> _pickFocused(List<Game> pool, FocusedView view, double progressThreshold) {
+  /// Builds the Almost Done / Quickest list. Games with no usable estimate
+  /// (missing or zero hours) are skipped, and so are games already at or past
+  /// their estimate: those are finished, not "almost done" or "quick".
+  @visibleForTesting
+  static List<Game> pickFocused(
+    List<Game> pool,
+    FocusedView view,
+    double progressThreshold,
+  ) {
     switch (view) {
       case FocusedView.progress:
         final eligible = <({Game game, double ratio})>[];
         for (final g in pool) {
           final target = g.displayTargetHours;
           if (target == null || target <= 0) continue;
-          final ratio = (g.playtimeMinutes / 60.0) / target;
+          final played = g.playtimeMinutes / 60.0;
+          if (target - played < AppConstants.kAlmostDoneMinRemainingHours) {
+            continue;
+          }
+          final ratio = played / target;
           if (ratio >= progressThreshold) {
             eligible.add((game: g, ratio: ratio));
           }
@@ -291,9 +304,11 @@ class PlayNextNotifier extends Notifier<PlayNextState> {
         final withData = <({Game game, double remaining})>[];
         for (final g in pool) {
           final target = g.displayTargetHours;
-          if (target == null) continue;
+          if (target == null || target <= 0) continue;
           final remaining = target - (g.playtimeMinutes / 60.0);
-          if (remaining > 0) withData.add((game: g, remaining: remaining));
+          if (remaining >= AppConstants.kQuickestMinRemainingHours) {
+            withData.add((game: g, remaining: remaining));
+          }
         }
         withData.sort((a, b) => a.remaining.compareTo(b.remaining));
         return withData.map((e) => e.game).toList();

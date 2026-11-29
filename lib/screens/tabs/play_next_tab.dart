@@ -473,7 +473,6 @@ class _PicksSection extends ConsumerWidget {
             if (target == null) return 'Unknown length';
             final remaining = (target - game.playtimeMinutes / 60.0)
                 .clamp(0.0, double.infinity);
-            if (remaining == 0) return 'Almost done!';
             return '~${remaining.toStringAsFixed(1)}h remaining';
         }
     }
