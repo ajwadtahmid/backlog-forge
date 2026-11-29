@@ -6,6 +6,7 @@ now, so the backend only does two things that need a secret or an https URL:
 | Route | Purpose |
 |---|---|
 | `GET /user/library?steam_id=…[&app_id=…]` | Proxies Steam `GetOwnedGames` with your `STEAM_API_KEY`. Requires `X-Client-Token`. |
+| `GET /user/profile?steam_id=…` | Proxies Steam `GetPlayerSummaries` and returns only `{"name": …}` (the display name shown in Settings). Requires `X-Client-Token`. |
 | `GET /auth/steam/callback?openid.*` | Steam sign-in redirect → `backlogforge://auth?…` (params forwarded verbatim; the app verifies the signature). |
 | `GET /health` | `{"status":"ok"}` |
 
