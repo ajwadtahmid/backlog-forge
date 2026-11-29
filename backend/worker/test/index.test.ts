@@ -22,6 +22,49 @@ const games = [
   { appid: 620, name: 'Portal 2', playtime_forever: 1200, rtime_last_played: 1700000000 },
 ];
 
+describe('/user/profile', () => {
+  const players = { response: { players: [{ steamid: STEAM_ID, personaname: 'Gabe', avatar: 'x' }] } };
+
+  it('returns only the display name', async () => {
+    const s = steam(players);
+    const res = await handle(authed(`/user/profile?steam_id=${STEAM_ID}`), env, s.fetchImpl);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ name: 'Gabe' });
+    const url = new URL(s.calls[0]);
+    expect(url.origin + url.pathname).toBe(
+      'https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/',
+    );
+    expect(url.searchParams.get('steamids')).toBe(STEAM_ID);
+    expect(url.searchParams.get('key')).toBe('test-key');
+  });
+
+  it('requires the client token', async () => {
+    const s = steam(players);
+    const res = await handle(req(`/user/profile?steam_id=${STEAM_ID}`), env, s.fetchImpl);
+    expect(res.status).toBe(401);
+    expect(s.calls).toHaveLength(0);
+  });
+
+  it('rejects a malformed Steam ID before calling Steam', async () => {
+    const s = steam(players);
+    const res = await handle(authed('/user/profile?steam_id=abc'), env, s.fetchImpl);
+    expect(res.status).toBe(400);
+    expect(s.calls).toHaveLength(0);
+  });
+
+  it('unknown player → 404', async () => {
+    const s = steam({ response: { players: [] } });
+    const res = await handle(authed(`/user/profile?steam_id=${STEAM_ID}`), env, s.fetchImpl);
+    expect(res.status).toBe(404);
+  });
+
+  it('Steam failure → 502', async () => {
+    const s = steam({}, 500);
+    const res = await handle(authed(`/user/profile?steam_id=${STEAM_ID}`), env, s.fetchImpl);
+    expect(res.status).toBe(502);
+  });
+});
+
 describe('/user/library', () => {
   it('returns the Steam games array unchanged', async () => {
     const s = steam({ response: { game_count: 1, games } });

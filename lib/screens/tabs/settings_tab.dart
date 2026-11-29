@@ -1,4 +1,5 @@
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -6,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/database_provider.dart';
 import '../../providers/library_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../providers/steam_profile_provider.dart';
 import '../../util/platform.dart';
 import '../../providers/theme_provider.dart';
 import '../../theme.dart' show AppFont;
@@ -15,6 +17,14 @@ import '../onboarding_screen.dart';
 final _packageInfoProvider = FutureProvider<PackageInfo>(
   (_) => PackageInfo.fromPlatform(),
 );
+
+Future<void> _copySteamId(BuildContext context, String steamId) async {
+  await Clipboard.setData(ClipboardData(text: steamId));
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(const SnackBar(content: Text('Steam ID copied')));
+}
 
 class SettingsTab extends ConsumerWidget {
   const SettingsTab({super.key});
@@ -39,31 +49,65 @@ class SettingsTab extends ConsumerWidget {
             error: (e, _) => ListTile(title: Text('Error: $e')),
             data: (auth) {
               final isGuest = auth.steamId == AuthNotifier.guestSteamId;
-              return ListTile(
-                leading: const Icon(Icons.person_outline),
-                title: Text(isGuest ? 'Guest Mode' : 'Steam Account'),
-                subtitle: Text(
-                  isGuest
-                      ? 'Your library stays on this phone'
-                      : 'ID: ${auth.steamId}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: isGuest
-                    ? FilledButton(
-                        onPressed: () => showModalBottomSheet<void>(
-                          context: context,
-                          builder: (_) => const SignInSheet(),
-                        ),
-                        child: const Text('Sign In'),
-                      )
-                    : TextButton(
-                        onPressed: () =>
-                            ref.read(authProvider.notifier).signOut(),
-                        style: TextButton.styleFrom(
-                            foregroundColor: Theme.of(context).colorScheme.error),
-                        child: const Text('Sign Out'),
+              if (isGuest) {
+                return ListTile(
+                  leading: const Icon(Icons.person_outline),
+                  title: const Text('Guest Mode'),
+                  subtitle: const Text(
+                    'Your library stays on this phone',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: FilledButton(
+                    onPressed: () => showModalBottomSheet<void>(
+                      context: context,
+                      builder: (_) => const SignInSheet(),
+                    ),
+                    child: const Text('Sign In'),
+                  ),
+                );
+              }
+              final steamId = auth.steamId;
+              final name = ref.watch(steamNameProvider).asData?.value;
+              return Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.person_outline),
+                    title: Text(
+                      name ?? 'Steam Account',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: const Text('Signed in with Steam'),
+                    trailing: TextButton(
+                      onPressed: () =>
+                          ref.read(authProvider.notifier).signOut(),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
                       ),
+                      child: const Text('Sign Out'),
+                    ),
+                  ),
+                  if (steamId != null) ...[
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.badge_outlined),
+                      title: const Text('Steam ID'),
+                      subtitle: SelectableText(
+                        steamId,
+                        style: const TextStyle(
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.copy_outlined),
+                        tooltip: 'Copy Steam ID',
+                        onPressed: () => _copySteamId(context, steamId),
+                      ),
+                      onTap: () => _copySteamId(context, steamId),
+                    ),
+                  ],
+                ],
               );
             },
           ),

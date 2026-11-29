@@ -111,4 +111,24 @@ class SteamService {
       throw const SteamApiException();
     }
   }
+
+  /// Fetches the player's Steam display name, or null if it cannot be had. The
+  /// name is only shown in Settings, so any failure is just "no name".
+  Future<String?> getPersonaName(String steamId) async {
+    _validateSteamId(steamId);
+    final uri = Uri.parse('$_backendUrl/user/profile')
+        .replace(queryParameters: {'steam_id': steamId});
+    try {
+      final res = await http.get(uri, headers: _headers).timeout(_timeout);
+      if (res.statusCode != 200) return null;
+      final decoded = jsonDecode(res.body);
+      if (decoded is! Map<String, dynamic>) return null;
+      final name = decoded['name'];
+      return name is String && name.trim().isNotEmpty ? name.trim() : null;
+    } on Exception catch (e) {
+      // Offline, timed out, or an unreadable reply.
+      AppLogger.instance.warning('Could not load the Steam name', e);
+      return null;
+    }
+  }
 }
