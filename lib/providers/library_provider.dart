@@ -7,6 +7,7 @@ import '../services/hltb_sync_service.dart';
 import '../services/steam_service.dart';
 import '../services/sync_exception.dart';
 import '../services/app_logger.dart';
+import '../services/keep_awake.dart';
 import '../models/steam_game.dart';
 import 'database_provider.dart';
 import 'auth_provider.dart';
@@ -69,6 +70,8 @@ class SyncNotifier extends Notifier<SyncState> {
   Future<void> sync() async {
     if (state.status == SyncStatus.syncing) return;
     state = const SyncState(status: SyncStatus.syncing);
+    // A sync can run for minutes; a screen timeout would stall it.
+    await KeepAwake.on();
 
     try {
       final auth = await ref.read(authProvider.future);
@@ -112,6 +115,8 @@ class SyncNotifier extends Notifier<SyncState> {
       _errorClearTimer = Timer(const Duration(seconds: 10), () {
         if (state.status == SyncStatus.error) state = const SyncState();
       });
+    } finally {
+      await KeepAwake.off();
     }
   }
 
