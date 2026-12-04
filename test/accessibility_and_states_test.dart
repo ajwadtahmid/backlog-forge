@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart' show Value;
-import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +12,7 @@ import 'package:backlogforge/services/database/app_database.dart';
 import 'package:backlogforge/widgets/game_detail_widgets.dart';
 import 'package:backlogforge/widgets/hltb_search_body.dart';
 import 'package:backlogforge/widgets/stat_card.dart';
+import 'support/fixtures.dart';
 
 void main() {
   test('a search over the length limit says so and stops loading', () async {
@@ -87,7 +87,7 @@ void main() {
     late AppDatabase db;
     late ProviderContainer c;
     setUp(() {
-      db = AppDatabase.forTesting(NativeDatabase.memory());
+      db = memoryDb();
       c = ProviderContainer(
           overrides: [databaseProvider.overrideWithValue(db)]);
     });

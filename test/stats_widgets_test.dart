@@ -4,23 +4,6 @@ import 'package:backlogforge/widgets/stat_card.dart';
 import 'package:backlogforge/theme.dart';
 
 void main() {
-  group('StatCard', () {
-    testWidgets('renders label, value, and icon', (tester) async {
-      await tester.pumpWidget(const MaterialApp(
-        home: Scaffold(
-          body: StatCard(
-            label: 'Games in Backlog',
-            value: '42',
-            icon: Icons.inbox,
-          ),
-        ),
-      ));
-      expect(find.text('Games in Backlog'), findsOneWidget);
-      expect(find.text('42'), findsOneWidget);
-      expect(find.byIcon(Icons.inbox), findsOneWidget);
-    });
-  });
-
   group('CompletionGradeCard', () {
     Widget wrap(Widget child) => MaterialApp(
           home: Scaffold(

@@ -1,4 +1,3 @@
-import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +7,7 @@ import 'package:backlogforge/screens/tabs/game_list_tab_shared.dart';
 import 'package:backlogforge/screens/tabs/play_next_tab.dart';
 import 'package:backlogforge/services/database/app_database.dart';
 import 'package:backlogforge/widgets/pick_card.dart';
+import 'support/fixtures.dart';
 
 Widget _host(Widget child, {double scale = 1.0, Size size = const Size(360, 640)}) =>
     MaterialApp(
@@ -17,20 +17,15 @@ Widget _host(Widget child, {double scale = 1.0, Size size = const Size(360, 640)
       ),
     );
 
-class _Auth extends AuthNotifier {
-  @override
-  Future<AuthState> build() async => const AuthState.signedIn('me');
-}
-
 void main() {
   testWidgets('Play Next scrolls instead of overflowing at 2x text',
       (tester) async {
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final db = memoryDb();
     addTearDown(db.close);
     await tester.pumpWidget(ProviderScope(
       overrides: [
         databaseProvider.overrideWithValue(db),
-        authProvider.overrideWith(_Auth.new),
+        authProvider.overrideWith(FakeAuth.new),
       ],
       child: _host(const PlayNextTab(), scale: 2.0),
     ));
@@ -45,12 +40,12 @@ void main() {
 
   testWidgets('Play Next fits a landscape phone without overflow',
       (tester) async {
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final db = memoryDb();
     addTearDown(db.close);
     await tester.pumpWidget(ProviderScope(
       overrides: [
         databaseProvider.overrideWithValue(db),
-        authProvider.overrideWith(_Auth.new),
+        authProvider.overrideWith(FakeAuth.new),
       ],
       child: _host(const PlayNextTab(), size: const Size(780, 330)),
     ));

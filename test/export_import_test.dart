@@ -237,14 +237,14 @@ void exportTests() {
           matches(RegExp(r'^backlogforge_export_\d{8}\.csv$')));
     });
 
-    test('parseImportBytes decodes UTF-8 with non-ASCII names', () {
+    test('parseImportJson keeps non-ASCII names from UTF-8 bytes', () {
       final bytes = Uint8List.fromList(utf8.encode(jsonEncode({
         'version': 1,
         'games': [
           {'appId': 1, 'name': 'Pokémon 日本語', 'addedAt': '2026-01-01T00:00:00.000'}
         ],
       })));
-      expect(ExportImportService.parseImportBytes(bytes).single.name.value,
+      expect(ExportImportService.parseImportJson(utf8.decode(bytes)).single.name.value,
           'Pokémon 日本語');
     });
   });

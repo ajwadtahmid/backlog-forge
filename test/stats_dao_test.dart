@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
-import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:backlogforge/services/database/app_database.dart';
+import 'support/fixtures.dart';
 
 const _me = 'me';
 const _other = 'other';
@@ -34,7 +34,7 @@ Future<void> _add({
 
 void main() {
   setUp(() {
-    db = AppDatabase.forTesting(NativeDatabase.memory());
+    db = memoryDb();
     _appId = 0;
   });
   tearDown(() => db.close());

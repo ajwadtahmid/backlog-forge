@@ -54,12 +54,6 @@ class ExportImportService {
   static Future<void> writeToPath(String path, String json) =>
       File(path).writeAsString(json);
 
-  static Future<List<GamesCompanion>> parseImportFile(String path) =>
-      File(path).readAsString().then(parseImportJson);
-
-  static List<GamesCompanion> parseImportBytes(Uint8List bytes) =>
-      parseImportJson(utf8.decode(bytes));
-
   /// Returns the steamId stored in the export file, or null if absent/invalid.
   static String? readBackupSteamId(String content) {
     try {

@@ -8,6 +8,7 @@ import 'package:backlogforge/services/database/app_database.dart';
 import 'package:backlogforge/services/export_import_service.dart';
 import 'package:backlogforge/services/hltb/hltb_sync_service.dart';
 import 'package:backlogforge/services/sync_exception.dart';
+import '../support/fixtures.dart';
 
 const _steamId = 's1';
 
@@ -78,7 +79,7 @@ void main() {
       );
 
   setUp(() {
-    db = AppDatabase.forTesting(NativeDatabase.memory());
+    db = memoryDb();
     sleeps = [];
   });
   tearDown(() => db.close());

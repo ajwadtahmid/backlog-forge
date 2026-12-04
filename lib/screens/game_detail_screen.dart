@@ -15,7 +15,6 @@ import '../providers/daily_budget_provider.dart';
 import '../services/database/app_database.dart';
 import '../services/steam_service.dart';
 import '../theme.dart';
-import '../util/platform.dart';
 import '../util/ui_tokens.dart';
 import '../widgets/artwork_image.dart';
 import '../widgets/dialogs/game_detail_dialogs.dart';
@@ -710,9 +709,6 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
     final shownRating = _draftRating != null
         ? (_draftRating == 0 ? null : _draftRating!.toInt())
         : game.rating;
-    // TODO: use isMobile to size the slider thumb or change number of columns
-    // ignore: unused_local_variable
-    final isMobile = context.isMobileOS;
 
     return Card(
       child: Padding(

@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
-import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:backlogforge/services/database/app_database.dart';
 import 'package:backlogforge/services/export_import_service.dart';
+import 'support/fixtures.dart';
 
 const _owner = 'guest_user';
 
@@ -48,7 +48,7 @@ Future<Game> _game(int appId) async => (await db.gamesDao.getAllGames(_owner))
     .singleWhere((g) => g.appId == appId);
 
 void main() {
-  setUp(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
+  setUp(() => db = memoryDb());
   tearDown(() => db.close());
 
   test('merging keeps the row id and the notes and rating the file lacks',

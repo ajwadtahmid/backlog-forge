@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
-import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +7,7 @@ import 'package:backlogforge/providers/settings_provider.dart';
 import 'package:backlogforge/providers/theme_provider.dart';
 import 'package:backlogforge/services/database/app_database.dart';
 import 'package:backlogforge/theme.dart';
+import 'support/fixtures.dart';
 
 const _me = 'guest_user';
 const _other = 'someone_else';
@@ -22,7 +22,7 @@ void main() {
   late ProviderContainer container;
 
   setUp(() async {
-    db = AppDatabase.forTesting(NativeDatabase.memory());
+    db = memoryDb();
     SharedPreferences.setMockInitialValues({
       'theme': 'light',
       'nav_position': 'left',

@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
-import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,18 +8,9 @@ import 'package:backlogforge/providers/sort_provider.dart';
 import 'package:backlogforge/providers/theme_provider.dart';
 import 'package:backlogforge/services/database/app_database.dart';
 import 'package:backlogforge/services/database/games_dao.dart';
+import 'support/fixtures.dart';
 
 const _me = 'me';
-
-class _SignedIn extends AuthNotifier {
-  @override
-  Future<AuthState> build() async => const AuthState.signedIn(_me);
-}
-
-class _SignedOut extends AuthNotifier {
-  @override
-  Future<AuthState> build() async => const AuthState.signedOut();
-}
 
 Future<ProviderContainer> _container(Map<String, Object> prefs,
     {AppDatabase? db, bool signedIn = true}) async {
@@ -29,7 +19,7 @@ Future<ProviderContainer> _container(Map<String, Object> prefs,
   final c = ProviderContainer(overrides: [
     sharedPrefsProvider.overrideWithValue(p),
     if (db != null) databaseProvider.overrideWithValue(db),
-    authProvider.overrideWith(() => signedIn ? _SignedIn() : _SignedOut()),
+    authProvider.overrideWith(() => signedIn ? FakeAuth() : FakeSignedOut()),
   ]);
   addTearDown(c.dispose);
   return c;
@@ -77,7 +67,7 @@ void main() {
   group('sorted list providers', () {
     late AppDatabase db;
     setUp(() async {
-      db = AppDatabase.forTesting(NativeDatabase.memory());
+      db = memoryDb();
       Future<void> add(String name, double hours, {String status = 'backlog'}) =>
           db.into(db.games).insert(GamesCompanion.insert(
                 steamId: _me,

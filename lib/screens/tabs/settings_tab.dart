@@ -558,8 +558,6 @@ class SettingsTab extends ConsumerWidget {
   }
 }
 
-/// A settings row that renders inline (icon + text + button) on desktop,
-/// and stacked (icon + text above, full-width button below) on mobile.
 /// Drop-down of the available fonts; each entry is drawn in its own typeface
 /// so the choice previews itself.
 class _FontPicker extends StatelessWidget {
@@ -606,6 +604,8 @@ class _FontPicker extends StatelessWidget {
   }
 }
 
+/// A settings row that renders inline (icon + text + button) on desktop,
+/// and stacked (icon + text above, full-width button below) on mobile.
 class _SettingRow extends StatelessWidget {
   const _SettingRow({
     required this.icon,

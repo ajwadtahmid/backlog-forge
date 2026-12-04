@@ -7,8 +7,8 @@ import 'package:material_ui/material_ui.dart';
 int? thumbnailDecodeWidth(double? logicalWidth, double devicePixelRatio) =>
     logicalWidth == null ? null : (logicalWidth * devicePixelRatio).round();
 
-/// Displays game artwork from a network [url], falling back to the bundled
-/// no-artwork asset when the URL is null or the network request fails.
+/// Displays game artwork from a network [url], falling back to a drawn
+/// "No Artwork" placeholder when the URL is null or the request fails.
 class ArtworkImage extends StatelessWidget {
   const ArtworkImage({
     super.key,

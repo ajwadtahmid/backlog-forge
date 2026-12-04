@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
-import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,18 +9,11 @@ import 'package:backlogforge/providers/database_provider.dart';
 import 'package:backlogforge/providers/theme_provider.dart';
 import 'package:backlogforge/screens/game_detail_screen.dart';
 import 'package:backlogforge/services/database/app_database.dart';
+import 'support/fixtures.dart';
 
 
 const _steamId = '76561190000000001';
 
-
-class _FakeAuth extends AuthNotifier {
-  _FakeAuth([this.id = _steamId]);
-  final String id;
-
-  @override
-  Future<AuthState> build() async => AuthState.signedIn(id);
-}
 
 void main() {
   group('game detail screen', () {
@@ -42,7 +34,7 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           sharedPrefsProvider.overrideWithValue(prefs),
-          authProvider.overrideWith(() => _FakeAuth(signedInAs)),
+          authProvider.overrideWith(() => FakeAuth(signedInAs)),
         ],
         child: MaterialApp(home: GameDetailScreen(game: game)),
       ));
@@ -56,7 +48,7 @@ void main() {
     }
 
     setUp(() async {
-      db = AppDatabase.forTesting(NativeDatabase.memory());
+      db = memoryDb();
       id = await db.into(db.games).insert(GamesCompanion.insert(
             steamId: _steamId,
             appId: -1,

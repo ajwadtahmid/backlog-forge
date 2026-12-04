@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,13 +7,14 @@ import 'package:backlogforge/providers/database_provider.dart';
 import 'package:backlogforge/providers/play_next_provider.dart';
 import 'package:backlogforge/services/database/app_database.dart';
 import 'package:backlogforge/services/steam_auth_service.dart';
+import 'support/fixtures.dart';
 
 void main() {
   late AppDatabase db;
   late ProviderContainer container;
 
   setUp(() {
-    db = AppDatabase.forTesting(NativeDatabase.memory());
+    db = memoryDb();
     container = ProviderContainer(
         overrides: [databaseProvider.overrideWithValue(db)]);
   });

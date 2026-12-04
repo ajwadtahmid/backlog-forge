@@ -45,6 +45,8 @@ class AppSettings extends Table {
   TextColumn get steamId => text()();
   TextColumn get completionThreshold =>
       text().withDefault(const Constant('essential'))();
+  // Legacy, unused: sort order lives in SharedPreferences and the Completed tab
+  // is always shown. Kept because dropping a column needs a schema migration.
   TextColumn get sortOrder => text().withDefault(const Constant('alpha'))();
   BoolColumn get showCompletedTab =>
       boolean().withDefault(const Constant(true))();

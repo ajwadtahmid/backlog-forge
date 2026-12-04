@@ -1,4 +1,3 @@
-import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,22 +9,16 @@ import 'package:backlogforge/providers/steam_profile_provider.dart';
 import 'package:backlogforge/providers/theme_provider.dart';
 import 'package:backlogforge/screens/tabs/settings_tab.dart';
 import 'package:backlogforge/services/database/app_database.dart';
+import 'support/fixtures.dart';
 
 const _steamId = '76561197960287930';
-
-class _Auth extends AuthNotifier {
-  _Auth(this.id);
-  final String id;
-  @override
-  Future<AuthState> build() async => AuthState.signedIn(id);
-}
 
 void main() {
   late AppDatabase db;
   late SharedPreferences prefs;
 
   setUp(() async {
-    db = AppDatabase.forTesting(NativeDatabase.memory());
+    db = memoryDb();
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
   });
@@ -39,7 +32,7 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         sharedPrefsProvider.overrideWithValue(prefs),
-        authProvider.overrideWith(() => _Auth(id)),
+        authProvider.overrideWith(() => FakeAuth(id)),
         steamNameFetcherProvider.overrideWithValue(fetch ?? (_) async => null),
       ],
       child: const MaterialApp(home: Scaffold(body: SettingsTab())),

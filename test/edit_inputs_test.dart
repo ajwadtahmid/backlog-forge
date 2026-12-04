@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart' show Value;
-import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:backlogforge/models/play_style.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +9,7 @@ import 'package:backlogforge/services/hltb/hltb_names.dart';
 import 'package:backlogforge/services/status_calculator.dart';
 import 'package:backlogforge/util/number_format.dart';
 import 'package:backlogforge/widgets/dialogs/game_detail_dialogs.dart';
+import 'support/fixtures.dart';
 
 Widget _host(Widget child) => MaterialApp(home: Scaffold(body: child));
 
@@ -112,7 +112,7 @@ void main() {
 
   group('sorting', () {
     late AppDatabase db;
-    setUp(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
+    setUp(() => db = memoryDb());
     tearDown(() => db.close());
 
     test('games with equal sort keys come out in a stable name order',

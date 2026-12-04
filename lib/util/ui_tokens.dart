@@ -12,10 +12,6 @@ const kArtworkCardH  = 54.0;
 const kArtworkPickW  = 120.0;
 const kArtworkPickH  = 90.0;
 
-/// Search-result / compact row thumbnail (72 × 40 px).
-const kArtworkSearchW = 72.0;
-const kArtworkSearchH = 40.0;
-
 // ── Typography ────────────────────────────────────────────────────────────────
 
 /// Hero title overlaid on the detail-screen artwork header.

@@ -20,12 +20,11 @@ import 'artwork_image.dart';
 /// and HLTB estimates. Swipe right to delete (manual games) or see lock
 /// (Steam games); swipe left to change status.
 ///
-/// On desktop (pointer/hover capable devices), hovering over the row reveals
-/// quick-action icon buttons so users don't need to discover swipe gestures.
-/// Right-click opens the full context menu (handled by the parent tab).
+/// The same actions are offered to screen readers as custom actions, and the
+/// parent tab opens the full context menu on right-click or long-press.
 ///
-/// Set [isInCompletedTab] = true for completed-tab rows so the left swipe and
-/// hover actions show "Playing" (stays in completed) and "Backlog" instead of "Done".
+/// Set [isInCompletedTab] = true for completed-tab rows so the left swipe shows
+/// "Playing" (stays in completed) and "Backlog" instead of "Complete".
 class GameCard extends ConsumerStatefulWidget {
   final Game game;
   final bool isInCompletedTab;

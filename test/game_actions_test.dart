@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
-import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:backlogforge/models/game_status.dart';
@@ -7,6 +6,7 @@ import 'package:backlogforge/models/play_style.dart';
 import 'package:backlogforge/providers/database_provider.dart';
 import 'package:backlogforge/providers/game_actions_provider.dart';
 import 'package:backlogforge/services/database/app_database.dart';
+import 'support/fixtures.dart';
 
 const _me = 'me';
 late AppDatabase db;
@@ -40,7 +40,7 @@ Future<Game> _get(int id) =>
 
 void main() {
   setUp(() {
-    db = AppDatabase.forTesting(NativeDatabase.memory());
+    db = memoryDb();
     container =
         ProviderContainer(overrides: [databaseProvider.overrideWithValue(db)]);
     _appId = 0;

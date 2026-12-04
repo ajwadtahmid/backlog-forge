@@ -1,12 +1,11 @@
-/// Returns true if [name] matches [query] using a two-pass strategy:
-///   1. Direct substring match (case-insensitive).
-///   2. Match with punctuation and spaces removed from both sides — handles
-///      "Witcher3" → "The Witcher 3" and "garrys" → "Garry's Mod".
-///
-/// [query] must already be lower case. For filtering a whole list, build one
-/// [GameNameMatcher] and reuse it so the query is prepared once, not per game.
-bool matchesGameName(String name, String query) =>
-    GameNameMatcher(query).matches(name);
+// Search matching for game names.
+//
+// A name matches a query in two passes:
+//   1. Direct substring match (case-insensitive).
+//   2. Match with punctuation and spaces removed from both sides, which handles
+//      "Witcher3" -> "The Witcher 3" and "garrys" -> "Garry's Mod".
+//
+// The query given to [GameNameMatcher] must already be lower case.
 
 /// A search query prepared once and tested against many game names.
 ///

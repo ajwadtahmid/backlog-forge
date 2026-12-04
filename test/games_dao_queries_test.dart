@@ -1,9 +1,9 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
-import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:backlogforge/models/time_to_beat.dart';
 import 'package:backlogforge/services/database/app_database.dart';
 import 'package:backlogforge/services/database/games_dao.dart';
+import 'support/fixtures.dart';
 
 const _me = 'me';
 late AppDatabase db;
@@ -47,7 +47,7 @@ Stream<List<Game>> _backlog(SortMode m,
 
 void main() {
   setUp(() {
-    db = AppDatabase.forTesting(NativeDatabase.memory());
+    db = memoryDb();
     _appId = 0;
   });
   tearDown(() => db.close());

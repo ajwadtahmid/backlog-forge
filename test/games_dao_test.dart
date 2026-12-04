@@ -1,54 +1,18 @@
-import 'package:drift/native.dart';
-import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:backlogforge/services/database/app_database.dart';
 import 'package:backlogforge/services/database/games_dao.dart';
 import 'package:backlogforge/models/game_status.dart';
-
-AppDatabase _openDb() => AppDatabase.forTesting(NativeDatabase.memory());
-
-/// Inserts a minimal game row for testing. [appId] must be unique per [steamId].
-Future<void> _insertGame(
-  AppDatabase db, {
-  required int appId,
-  required String steamId,
-  String name = 'Test Game',
-  int playtimeMinutes = 0,
-  double? essentialHours,
-  double? extendedHours,
-  double? completionistHours,
-  String status = 'backlog',
-  bool manualOverride = false,
-  DateTime? completedAt,
-  DateTime? lastPlayedAt,
-  String? playStyle,
-}) async {
-  await db.into(db.games).insert(GamesCompanion.insert(
-    steamId: steamId,
-    appId: appId,
-    name: name,
-    playtimeMinutes: Value(playtimeMinutes),
-    essentialHours: Value(essentialHours),
-    extendedHours: Value(extendedHours),
-    completionistHours: Value(completionistHours),
-    status: Value(status),
-    manualOverride: Value(manualOverride),
-    addedAt: DateTime(2024, 1, 1),
-    completedAt: Value(completedAt),
-    lastPlayedAt: Value(lastPlayedAt),
-    playStyle: Value(playStyle),
-  ));
-}
+import 'support/fixtures.dart';
 
 void main() {
   group('recalculateAllStatuses', () {
     late AppDatabase db;
 
-    setUp(() => db = _openDb());
+    setUp(() => db = memoryDb());
     tearDown(() => db.close());
 
     test('auto-completes a game whose playtime exceeds essential threshold', () async {
-      await _insertGame(db,
+      await insertGame(db,
           appId: 1, steamId: 's1', playtimeMinutes: 600, essentialHours: 9.0);
       await db.gamesDao.recalculateAllStatuses('s1');
       final game = await (db.select(db.games)
@@ -59,7 +23,7 @@ void main() {
     });
 
     test('stamps completedAt only once (idempotent on subsequent calls)', () async {
-      await _insertGame(db,
+      await insertGame(db,
           appId: 1, steamId: 's1', playtimeMinutes: 600, essentialHours: 9.0);
       await db.gamesDao.recalculateAllStatuses('s1');
       final first = await (db.select(db.games)
@@ -76,7 +40,7 @@ void main() {
     });
 
     test('leaves backlog game alone when below threshold', () async {
-      await _insertGame(db,
+      await insertGame(db,
           appId: 1, steamId: 's1', playtimeMinutes: 30, essentialHours: 10.0);
       await db.gamesDao.recalculateAllStatuses('s1');
       final game = await (db.select(db.games)
@@ -87,7 +51,7 @@ void main() {
 
     test('does not override replaying completed game', () async {
       // manualOverride=true, status=playing, completedAt set → should stay as-is
-      await _insertGame(db,
+      await insertGame(db,
           appId: 1,
           steamId: 's1',
           playtimeMinutes: 30,
@@ -103,9 +67,9 @@ void main() {
     });
 
     test('returns count of newly auto-completed games', () async {
-      await _insertGame(db,
+      await insertGame(db,
           appId: 1, steamId: 's1', playtimeMinutes: 600, essentialHours: 9.0);
-      await _insertGame(db,
+      await insertGame(db,
           appId: 2, steamId: 's1', name: 'Short Game', playtimeMinutes: 120,
           essentialHours: 20.0);
       final count = await db.gamesDao.recalculateAllStatuses('s1');
@@ -121,15 +85,15 @@ void main() {
   group('watchBacklogSorted / watchCompletedSorted', () {
     late AppDatabase db;
 
-    setUp(() => db = _openDb());
+    setUp(() => db = memoryDb());
     tearDown(() => db.close());
 
     test('backlog excludes completed-but-replaying games', () async {
       // Replaying: status=playing, completedAt set → belongs in completed tab
-      await _insertGame(db,
+      await insertGame(db,
           appId: 1, steamId: 's1', status: 'playing',
           completedAt: DateTime(2024, 1, 1));
-      await _insertGame(db,
+      await insertGame(db,
           appId: 2, steamId: 's1', name: 'Backlog Game', status: 'backlog');
 
       final backlog = await db.gamesDao
@@ -140,10 +104,10 @@ void main() {
     });
 
     test('completed includes replaying games', () async {
-      await _insertGame(db,
+      await insertGame(db,
           appId: 1, steamId: 's1', status: 'playing',
           completedAt: DateTime(2024, 1, 1));
-      await _insertGame(db,
+      await insertGame(db,
           appId: 2, steamId: 's1', name: 'Done', status: 'completed',
           completedAt: DateTime(2024, 2, 1));
 
@@ -154,9 +118,9 @@ void main() {
     });
 
     test('alphabetical sort orders by name ascending', () async {
-      await _insertGame(db, appId: 1, steamId: 's1', name: 'Zelda');
-      await _insertGame(db, appId: 2, steamId: 's1', name: 'Elden Ring');
-      await _insertGame(db, appId: 3, steamId: 's1', name: 'Hollow Knight');
+      await insertGame(db, appId: 1, steamId: 's1', name: 'Zelda');
+      await insertGame(db, appId: 2, steamId: 's1', name: 'Elden Ring');
+      await insertGame(db, appId: 3, steamId: 's1', name: 'Hollow Knight');
 
       final backlog = await db.gamesDao
           .watchBacklogSorted(SortMode.alphabetical, 's1')
@@ -166,9 +130,9 @@ void main() {
     });
 
     test('neglected sort filters to zero-playtime games only', () async {
-      await _insertGame(db, appId: 1, steamId: 's1', name: 'Unplayed',
+      await insertGame(db, appId: 1, steamId: 's1', name: 'Unplayed',
           playtimeMinutes: 0);
-      await _insertGame(db, appId: 2, steamId: 's1', name: 'Played',
+      await insertGame(db, appId: 2, steamId: 's1', name: 'Played',
           playtimeMinutes: 60);
 
       final backlog = await db.gamesDao
@@ -179,8 +143,8 @@ void main() {
     });
 
     test('playing games pin to top of backlog regardless of sort mode', () async {
-      await _insertGame(db, appId: 1, steamId: 's1', name: 'Alpha');
-      await _insertGame(db, appId: 2, steamId: 's1', name: 'Playing Now',
+      await insertGame(db, appId: 1, steamId: 's1', name: 'Alpha');
+      await insertGame(db, appId: 2, steamId: 's1', name: 'Playing Now',
           status: 'playing');
 
       final backlog = await db.gamesDao
@@ -193,7 +157,7 @@ void main() {
   group('addManualGame / _nextManualAppId', () {
     late AppDatabase db;
 
-    setUp(() => db = _openDb());
+    setUp(() => db = memoryDb());
     tearDown(() => db.close());
 
     test('first manual game gets appId -1', () async {
@@ -212,7 +176,7 @@ void main() {
 
     test('manual IDs do not collide with Steam IDs', () async {
       // Insert a Steam game with a positive appId first.
-      await _insertGame(db, appId: 12345, steamId: 's1', name: 'Steam Game');
+      await insertGame(db, appId: 12345, steamId: 's1', name: 'Steam Game');
       await db.gamesDao.addManualGame('Manual', null, 's1');
       final games = await db.gamesDao.getAllGames('s1');
       final manual = games.where((g) => g.appId < 0).toList();
@@ -223,12 +187,12 @@ void main() {
 
   group('games that must not be lost or double counted', () {
     late AppDatabase db;
-    setUp(() => db = _openDb());
+    setUp(() => db = memoryDb());
     tearDown(() => db.close());
 
     test('a game that drops back to backlog loses its completion date',
         () async {
-      await _insertGame(db,
+      await insertGame(db,
           appId: 1,
           steamId: 's1',
           playtimeMinutes: 540,
@@ -244,7 +208,7 @@ void main() {
     });
 
     test('recalculateStatus clears the completion date the same way', () async {
-      await _insertGame(db,
+      await insertGame(db,
           appId: 1,
           steamId: 's1',
           playtimeMinutes: 540,
@@ -262,7 +226,7 @@ void main() {
 
     test('a stale backlog row that still has a completion date is cleaned up',
         () async {
-      await _insertGame(db,
+      await insertGame(db,
           appId: 1,
           steamId: 's1',
           playtimeMinutes: 60,
@@ -276,18 +240,18 @@ void main() {
     });
 
     test('two rows with one name do not break findByName', () async {
-      await _insertGame(db, appId: -3, steamId: 's1', name: 'Hades');
-      await _insertGame(db, appId: 1145360, steamId: 's1', name: 'Hades');
+      await insertGame(db, appId: -3, steamId: 's1', name: 'Hades');
+      await insertGame(db, appId: 1145360, steamId: 's1', name: 'Hades');
 
       expect(await db.gamesDao.findByName('Hades', 's1'), isNotNull);
     });
 
     test('findManualByName never returns the Steam game of the same name',
         () async {
-      await _insertGame(db, appId: 1145360, steamId: 's1', name: 'Hades');
+      await insertGame(db, appId: 1145360, steamId: 's1', name: 'Hades');
       expect(await db.gamesDao.findManualByName('Hades', 's1'), isNull);
 
-      await _insertGame(db, appId: -3, steamId: 's1', name: 'Hades');
+      await insertGame(db, appId: -3, steamId: 's1', name: 'Hades');
       final manual = await db.gamesDao.findManualByName('hades', 's1');
       expect(manual?.appId, -3);
     });

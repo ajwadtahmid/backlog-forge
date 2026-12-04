@@ -2,63 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import '../util/text_scale.dart';
 import '../util/ui_tokens.dart';
 
-// ── Rating row ────────────────────────────────────────────────────────────────
-
-/// 10-button circular rating row. Calls [onRatingChanged] with the new value,
-/// or null when the user taps the currently selected rating to deselect it.
-class RatingRow extends StatelessWidget {
-  const RatingRow({
-    super.key,
-    required this.rating,
-    required this.saving,
-    required this.onRatingChanged,
-  });
-  final int? rating;
-  final bool saving;
-  final void Function(int? newRating) onRatingChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Row(
-      children: List.generate(10, (i) {
-        final val = i + 1;
-        final isSelected = rating == val;
-        // 44px vertical touch target; 26px visual circle centred inside.
-        return Semantics(
-          button: true,
-          label: 'Rating $val${isSelected ? ', selected' : ''}',
-          child: GestureDetector(
-            onTap: saving ? null : () => onRatingChanged(isSelected ? null : val),
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(0, 9, 5, 9),
-              child: Container(
-                width: 26,
-                height: 26,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isSelected ? cs.primary : cs.surfaceContainerHighest,
-                ),
-                child: Center(
-                  child: Text(
-                    '$val',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: isSelected ? cs.onPrimary : cs.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      }),
-    );
-  }
-}
-
 // ── Notes section ─────────────────────────────────────────────────────────────
 
 /// Tappable notes area; shows italic placeholder when empty.
