@@ -206,4 +206,32 @@ void main() {
     expect(theirs.single.notes, 'theirs');
     expect((await _game(10)).notes, 'mine');
   });
+
+  test('manual games that share a negative id in two libraries stay separate',
+      () async {
+    await _addLocal(appId: -1, name: 'My Own Game', notes: 'mine');
+
+    final n = await db.gamesDao.importGames(
+        _owner, _parse([{'appId': -1, 'name': 'Other Library Game'}]));
+
+    expect(n, 1);
+    final all = await db.gamesDao.getAllGames(_owner);
+    expect(all, hasLength(2));
+    expect(all.singleWhere((g) => g.name == 'My Own Game').notes, 'mine');
+    final added = all.singleWhere((g) => g.name == 'Other Library Game');
+    expect(added.appId, -2, reason: 'gets the next free manual id');
+  });
+
+  test('a manual game with the same name merges into the local one', () async {
+    await _addLocal(appId: -3, name: 'My Own Game', notes: 'mine');
+
+    await db.gamesDao.importGames(_owner,
+        _parse([{'appId': -1, 'name': 'my own game', 'rating': 7}]));
+
+    final all = await db.gamesDao.getAllGames(_owner);
+    expect(all, hasLength(1));
+    expect(all.single.appId, -3);
+    expect(all.single.rating, 7);
+    expect(all.single.notes, 'mine');
+  });
 }

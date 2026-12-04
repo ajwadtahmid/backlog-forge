@@ -1,4 +1,7 @@
 import 'package:file_selector/file_selector.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart' show SharePlus, ShareParams, ShareResultStatus;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +14,9 @@ import '../../providers/steam_profile_provider.dart';
 import '../../util/platform.dart';
 import '../../providers/theme_provider.dart';
 import '../../theme.dart' show AppFont;
+import '../../services/app_logger.dart';
 import '../../services/export_import_service.dart';
+import '../../services/import_merge.dart' show LocalGameMatcher;
 import '../onboarding_screen.dart';
 
 final _packageInfoProvider = FutureProvider<PackageInfo>(
@@ -330,6 +335,28 @@ class SettingsTab extends ConsumerWidget {
         ),
       );
 
+  /// Saves [content] as [filename]. Desktop asks where to save; Android and iOS
+  /// have no save dialog, so the file goes to the system share sheet (Files,
+  /// Drive, email and so on). Returns false when the user backed out.
+  Future<bool> _saveFile(
+      BuildContext context, String filename, String content) async {
+    if (context.isMobileOS) {
+      final dir = await getTemporaryDirectory();
+      final path = p.join(dir.path, filename);
+      await ExportImportService.writeToPath(path, content);
+      final result = await SharePlus.instance
+          .share(ShareParams(files: [XFile(path)], subject: filename));
+      return result.status != ShareResultStatus.dismissed;
+    }
+    final location = await getSaveLocation(
+      suggestedName: filename,
+      confirmButtonText: 'Save',
+    );
+    if (location == null) return false;
+    await ExportImportService.writeToPath(location.path, content);
+    return true;
+  }
+
   Future<void> _export(BuildContext context, WidgetRef ref) async {
     final auth = ref.read(authProvider).asData?.value;
     final steamId = auth?.steamId;
@@ -339,26 +366,18 @@ class SettingsTab extends ConsumerWidget {
       final db = ref.read(databaseProvider);
       final games = await db.gamesDao.getAllGames(steamId);
       final json = ExportImportService.buildExportJson(steamId, games);
-      final filename = ExportImportService.buildFilename();
-
-      final location = await getSaveLocation(
-        suggestedName: filename,
-        confirmButtonText: 'Save',
+      if (!context.mounted) return;
+      final saved = await _saveFile(
+          context, ExportImportService.buildFilename(), json);
+      if (!saved || !context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Exported ${games.length} games')),
       );
-
-      if (location == null) return; // user cancelled
-
-      await ExportImportService.writeToPath(location.path, json);
-
+    } catch (e, st) {
+      AppLogger.instance.warning('Export failed: $e\n$st');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Exported ${games.length} games')),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Export failed: $e')),
+          const SnackBar(content: Text('Could not export the library')),
         );
       }
     }
@@ -373,26 +392,18 @@ class SettingsTab extends ConsumerWidget {
       final db = ref.read(databaseProvider);
       final games = await db.gamesDao.getAllGames(steamId);
       final csv = ExportImportService.buildExportCsv(steamId, games);
-      final filename = ExportImportService.buildCsvFilename();
-
-      final location = await getSaveLocation(
-        suggestedName: filename,
-        confirmButtonText: 'Save',
+      if (!context.mounted) return;
+      final saved = await _saveFile(
+          context, ExportImportService.buildCsvFilename(), csv);
+      if (!saved || !context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Exported ${games.length} games as CSV')),
       );
-
-      if (location == null) return;
-
-      await ExportImportService.writeToPath(location.path, csv);
-
+    } catch (e, st) {
+      AppLogger.instance.warning('CSV export failed: $e\n$st');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Exported ${games.length} games as CSV')),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('CSV export failed: $e')),
+          const SnackBar(content: Text('Could not export the library')),
         );
       }
     }
@@ -408,6 +419,9 @@ class SettingsTab extends ConsumerWidget {
       final file = await openFile(acceptedTypeGroups: [typeGroup]);
       if (file == null) return;
 
+      if (await file.length() > ExportImportService.maxImportBytes) {
+        throw const FormatException('The file is too large');
+      }
       final rawContent = await file.readAsString();
 
       final backupSteamId = ExportImportService.readBackupSteamId(rawContent);
@@ -416,10 +430,10 @@ class SettingsTab extends ConsumerWidget {
       // Dry-run: diff against current library to show added/updated counts.
       final db = ref.read(databaseProvider);
       final existing = await db.gamesDao.getAllGames(steamId);
-      final existingAppIds = {for (final g in existing) g.appId};
+      final matcher = LocalGameMatcher(existing);
       int toAdd = 0, toUpdate = 0;
       for (final c in companions) {
-        if (existingAppIds.contains(c.appId.value)) {
+        if (matcher.match(c) != null) {
           toUpdate++;
         } else {
           toAdd++;

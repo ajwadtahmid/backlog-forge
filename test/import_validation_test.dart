@@ -97,4 +97,40 @@ void main() {
       expect(c.name.value, 'Padded');
     });
   });
+
+  group('file shape', () {
+    test('a file that is not a backup is a FormatException, not a type error',
+        () {
+      for (final text in [
+        '[1,2]',
+        '"hello"',
+        '{"version":"1","games":[]}',
+        '{"version":1}',
+        '{"version":1,"games":{}}',
+      ]) {
+        expect(() => ExportImportService.parseImportJson(text),
+            throwsFormatException,
+            reason: text);
+      }
+    });
+  });
+
+  group('artwork address', () {
+    test('keeps a HowLongToBeat address and drops any other host', () {
+      final own = ExportImportService.parseImportJson(_file(
+              {'hltbImageUrl': 'https://howlongtobeat.com/games/a.jpg'}))
+          .single;
+      expect(own.hltbImageUrl.value, 'https://howlongtobeat.com/games/a.jpg');
+      for (final url in [
+        'https://evil.example/pixel.png',
+        'http://howlongtobeat.com/games/a.jpg',
+        'https://howlongtobeat.com.evil.example/a.jpg',
+        42,
+      ]) {
+        final c = ExportImportService.parseImportJson(
+            _file({'hltbImageUrl': url})).single;
+        expect(c.hltbImageUrl.value, isNull, reason: '$url');
+      }
+    });
+  });
 }

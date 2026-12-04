@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:drift/drift.dart' show Value;
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:backlogforge/services/database/app_database.dart';
@@ -245,6 +246,35 @@ void exportTests() {
       })));
       expect(ExportImportService.parseImportBytes(bytes).single.name.value,
           'Pokémon 日本語');
+    });
+  });
+
+  group('export safety', () {
+    test('a cell that would run as a spreadsheet formula is made plain text',
+        () {
+      final csv = ExportImportService.buildExportCsv('s', [
+        _exportGame(name: '=HYPERLINK("x")', notes: '-1+1'),
+        _exportGame(name: '@SUM(A1)', notes: '+cmd'),
+      ]);
+      expect(csv, contains('"\'=HYPERLINK(""x"")"'));
+      expect(csv, contains("'-1+1"));
+      expect(csv, contains("'@SUM(A1)"));
+      expect(csv, contains("'+cmd"));
+    });
+
+    test('dates are written in UTC so another time zone reads the same moment',
+        () {
+      final g = _exportGame().copyWith(completedAt: Value(DateTime(2026, 3, 4, 5)));
+      final data = jsonDecode(ExportImportService.buildExportJson('s', [g]))
+          as Map<String, dynamic>;
+      final out = (data['games'] as List).single as Map<String, dynamic>;
+      for (final key in ['addedAt', 'completedAt']) {
+        expect(out[key], endsWith('Z'), reason: key);
+      }
+      expect(
+          DateTime.parse(out['completedAt'] as String)
+              .isAtSameMomentAs(DateTime(2026, 3, 4, 5)),
+          isTrue);
     });
   });
 }

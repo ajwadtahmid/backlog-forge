@@ -269,7 +269,7 @@ class GamesDao extends DatabaseAccessor<AppDatabase> with _$GamesDaoMixin {
   }
 
   /// Imports games from a JSON file, merging each into the copy already in the
-  /// library when the (steamId, appId) pair matches (see [mergeImportedGame])
+  /// library when [LocalGameMatcher] finds it (see [mergeImportedGame])
   /// and inserting it otherwise. Updating in place keeps the row `id` stable and
   /// keeps notes, ratings and overrides the file does not carry, so importing a
   /// backup twice, or an older backup over newer data, loses nothing.
@@ -277,33 +277,27 @@ class GamesDao extends DatabaseAccessor<AppDatabase> with _$GamesDaoMixin {
   /// Returns the number of entries processed.
   Future<int> importGames(
       String steamId, List<GamesCompanion> companions) async {
-    final local = {for (final g in await getAllGames(steamId)) g.appId: g};
-    // An app id that appears twice in one file must merge onto the row the
-    // first occurrence wrote, so those rows are re-read after each write.
-    final seen = <int>{};
-    final repeated = {
-      for (final c in companions)
-        if (!seen.add(c.appId.value)) c.appId.value,
-    };
+    final matcher = LocalGameMatcher(await getAllGames(steamId));
     var count = 0;
     await db.transaction(() async {
       for (final c in companions) {
-        final appId = c.appId.value;
-        final existing = local[appId];
+        final existing = matcher.match(c);
         final int rowId;
         if (existing == null) {
-          rowId = await into(games)
-              .insert(c.copyWith(steamId: Value(steamId)));
+          // A manual game's negative id came from the file's library, so it
+          // gets a fresh one here instead of whatever it carried.
+          final appId =
+              c.appId.value < 0 ? await _nextManualAppId(steamId) : c.appId.value;
+          rowId = await into(games).insert(
+              c.copyWith(steamId: Value(steamId), appId: Value(appId)));
         } else {
           rowId = existing.id;
           await (update(games)..where((g) => g.id.equals(rowId)))
               .write(mergeImportedGame(existing, c));
         }
-        if (repeated.contains(appId)) {
-          local[appId] = await (select(games)
-                ..where((g) => g.id.equals(rowId)))
-              .getSingle();
-        }
+        // Re-read so a later entry for the same game merges onto this row.
+        matcher.add(await (select(games)..where((g) => g.id.equals(rowId)))
+            .getSingle());
         count++;
       }
     });

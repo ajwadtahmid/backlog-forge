@@ -20,7 +20,7 @@ class ExportImportService {
     final now = DateTime.now();
     final payload = {
       'version': 1,
-      'exportedAt': now.toIso8601String(),
+      'exportedAt': now.toUtc().toIso8601String(),
       'steamId': steamId,
       'games': games
           .map((g) => {
@@ -37,9 +37,9 @@ class ExportImportService {
                 'hltbVerified': g.hltbVerified,
                 'playStyle': g.playStyle,
                 'manualOverride': g.manualOverride,
-                'addedAt': g.addedAt.toIso8601String(),
-                'completedAt': g.completedAt?.toIso8601String(),
-                'lastPlayedAt': g.lastPlayedAt?.toIso8601String(),
+                'addedAt': g.addedAt.toUtc().toIso8601String(),
+                'completedAt': g.completedAt?.toUtc().toIso8601String(),
+                'lastPlayedAt': g.lastPlayedAt?.toUtc().toIso8601String(),
                 'notes': g.notes,
                 'rating': g.rating,
               })
@@ -93,11 +93,27 @@ class ExportImportService {
   }
 
   static String _csvField(String value) {
+    // A cell that starts with one of these is read as a formula by Excel and
+    // Sheets; a leading apostrophe makes it plain text.
+    if (value.isNotEmpty && '=+-@\t\r'.contains(value[0])) {
+      value = "'$value";
+    }
     if (value.contains(',') || value.contains('"') || value.contains('\n')) {
       return '"${value.replaceAll('"', '""')}"';
     }
     return value;
   }
+
+  /// The artwork address from a file; null unless it points at HowLongToBeat,
+  /// the only host the app ever builds image addresses for.
+  static String? _ownImageUrl(Object? raw) =>
+      raw is String && raw.startsWith(_kHltbImagePrefix) ? raw : null;
+
+  static const _kHltbImagePrefix = 'https://howlongtobeat.com/';
+
+  /// The largest backup file the app will read (a library of thousands of
+  /// games is well under 5 MB).
+  static const maxImportBytes = 20 * 1024 * 1024;
 
   /// Time-to-beat hours from a file; null unless a plausible positive number.
   static double? _validHours(Object? raw) {
@@ -123,12 +139,17 @@ class ExportImportService {
   /// negative hours) are dropped or clamped here, the one place untrusted data
   /// enters the app. Entries that cannot be read at all are skipped.
   static List<GamesCompanion> parseImportJson(String content) {
-    final data = jsonDecode(content) as Map<String, dynamic>;
+    const notABackup = FormatException('Not a BacklogForge backup');
+    final decoded = jsonDecode(content);
+    if (decoded is! Map<String, dynamic>) throw notABackup;
+    final data = decoded;
 
-    final version = data['version'] as int?;
+    final version = data['version'];
+    if (version is! int) throw notABackup;
     if (version != 1) throw const FormatException('Unsupported export version');
 
-    final gamesJson = data['games'] as List<dynamic>;
+    final gamesJson = data['games'];
+    if (gamesJson is! List<dynamic>) throw notABackup;
     final validStatuses = GameStatus.values.asNameMap().keys.toSet();
     final validPlayStyles = PlayStyle.values.asNameMap().keys.toSet();
 
@@ -161,7 +182,7 @@ class ExportImportService {
           extendedHours: Value(_validHours(g['extendedHours'])),
           completionistHours: Value(_validHours(g['completionistHours'])),
           hltbName: Value(g['hltbName'] as String?),
-          hltbImageUrl: Value(g['hltbImageUrl'] as String?),
+          hltbImageUrl: Value(_ownImageUrl(g['hltbImageUrl'])),
           // Absent in exports made before schema 13 — defaults keep them valid.
           hltbGameId: Value((g['hltbGameId'] as num?)?.toInt()),
           hltbVerified: Value(g['hltbVerified'] as bool? ?? false),

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:drift/drift.dart';
 import 'database/app_database.dart';
+import 'hltb/hltb_names.dart';
 
 /// Builds the update that merges one imported game into the copy already in
 /// the library, so an import never throws away what the user has added since.
@@ -62,4 +63,31 @@ GamesCompanion mergeImportedGame(Game local, GamesCompanion file) {
     status: fileOverrides ? file.status : const Value.absent(),
     manualOverride: fileOverrides ? const Value(true) : const Value.absent(),
   );
+}
+
+/// Finds the library row an imported game belongs to.
+///
+/// Steam games match on their app id. Manual games get negative ids (-1, -2,
+/// ...) that are only unique inside one library, so two libraries can hold
+/// different games under the same id; those match on the normalised name.
+class LocalGameMatcher {
+  LocalGameMatcher(Iterable<Game> local) {
+    local.forEach(add);
+  }
+
+  final _byAppId = <int, Game>{};
+  final _byManualName = <String, Game>{};
+
+  /// Registers (or replaces) a row, for rows written while importing.
+  void add(Game g) {
+    if (g.appId < 0) {
+      _byManualName[HltbNames.normalise(g.name)] = g;
+    } else {
+      _byAppId[g.appId] = g;
+    }
+  }
+
+  Game? match(GamesCompanion c) => c.appId.value < 0
+      ? _byManualName[HltbNames.normalise(c.name.value)]
+      : _byAppId[c.appId.value];
 }
