@@ -1,20 +1,33 @@
+import '../models/game.dart';
 import '../models/game_status.dart';
+import '../models/play_style.dart';
 import '../services/database/app_database.dart';
 
 enum CompletionThreshold { essential, extended, completionist }
 
 /// Derives a game's computed status from its playtime and time-to-beat data.
 ///
+/// A game's own Play Style, when it has one, decides what counts as finished;
+/// [t] (Settings → Playstyle) applies to games without one.
+///
 /// Completion check always runs first: if the user has logged enough hours the
 /// game is marked completed regardless of any manual override. Only below the
 /// threshold does the override apply (preserving e.g. a "playing" state the
 /// user set manually).
 GameStatus calculateStatus(Game g, CompletionThreshold t) {
-  final target = _resolveTarget(g, t);
+  final own = g.playStyle;
+  final threshold = own == null
+      ? t
+      : switch (own.toPlayStyle) {
+          PlayStyle.essential => CompletionThreshold.essential,
+          PlayStyle.extended => CompletionThreshold.extended,
+          PlayStyle.completionist => CompletionThreshold.completionist,
+        };
+  final target = _resolveTarget(g, threshold);
 
   // Auto-complete takes priority over manual overrides so users can't
   // accidentally keep a game in "backlog" after logging enough hours.
-  if (target != null && (g.playtimeMinutes / 60) >= target) {
+  if (target != null && g.hoursPlayed >= target) {
     return GameStatus.completed;
   }
 

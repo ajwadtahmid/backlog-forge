@@ -8,6 +8,7 @@ import '../../providers/daily_budget_provider.dart';
 import '../../services/database/app_database.dart';
 import '../../models/game.dart';
 import '../../util/date_format.dart';
+import '../../util/number_format.dart';
 import '../../widgets/pick_card.dart';
 import '../../widgets/skeleton_loaders.dart';
 
@@ -463,13 +464,13 @@ class _PicksSection extends ConsumerWidget {
         }
         final target = game.displayTargetHours;
         if (target == null || target <= 0) return playedPart.isEmpty ? 'No playtime data' : playedPart;
-        final played = game.playtimeMinutes / 60.0;
+        final played = game.hoursPlayed;
         if (played <= 0) {
-          return '${playedPart.isEmpty ? 'Never played' : playedPart}  |  ~${target.toStringAsFixed(1)}h to beat';
+          return '${playedPart.isEmpty ? 'Never played' : playedPart}  |  ~${formatHours(target)} to beat';
         }
         final pct = ((played / target) * 100).clamp(0.0, 100.0);
         final rem = (target - played).clamp(0.0, double.infinity);
-        final progressStr = '${pct.toStringAsFixed(0)}% completed  |  ~${rem.toStringAsFixed(1)}h left';
+        final progressStr = '${pct.toStringAsFixed(0)}% completed  |  ~${formatHours(rem)} left';
         return playedPart.isEmpty ? progressStr : '$playedPart  |  $progressStr';
 
       case FindMethod.focused:
@@ -477,17 +478,17 @@ class _PicksSection extends ConsumerWidget {
           case FocusedView.progress:
             final target = game.displayTargetHours;
             if (target == null || target <= 0) return '';
-            final played = game.playtimeMinutes / 60.0;
+            final played = game.hoursPlayed;
             final pct = ((played / target) * 100).clamp(0.0, 100.0);
             final rem = (target - played).clamp(0.0, double.infinity);
-            return '${pct.toStringAsFixed(0)}% completed  |  ~${rem.toStringAsFixed(1)}h left';
+            return '${pct.toStringAsFixed(0)}% completed  |  ~${formatHours(rem)} left';
 
           case FocusedView.quickest:
             final target = game.displayTargetHours;
             if (target == null) return 'Unknown length';
-            final remaining = (target - game.playtimeMinutes / 60.0)
+            final remaining = (target - game.hoursPlayed)
                 .clamp(0.0, double.infinity);
-            return '~${remaining.toStringAsFixed(1)}h remaining';
+            return '~${formatHours(remaining)} left';
         }
     }
   }
@@ -495,7 +496,7 @@ class _PicksSection extends ConsumerWidget {
   String? _estimatedDoneBy(Game game, double budget) {
     final target = game.displayTargetHours;
     if (target == null) return null;
-    return estimatedDoneByLabel(target - game.playtimeMinutes / 60.0, budget);
+    return estimatedDoneByLabel(target - game.hoursPlayed, budget);
   }
 
   void _showReason(BuildContext context, Game game, String reason) {

@@ -51,6 +51,8 @@ class GameActions {
     await (db.update(db.games)..where((tbl) => tbl.id.equals(g.id))).write(
       GamesCompanion(playStyle: Value(style.name)),
     );
+    // The style decides what counts as finished, so re-check the status.
+    await db.gamesDao.recalculateStatus(g);
   }
 
   /// Overrides the recorded playtime for [g] and recalculates completion

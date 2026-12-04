@@ -22,6 +22,9 @@ extension GameArtwork on Game {
     return hltbImageUrl;
   }
 
+  /// Hours played, from the stored minutes.
+  double get hoursPlayed => playtimeMinutes / 60.0;
+
   /// Play-style-resolved target hours, falling back to any available estimate.
   double? get displayTargetHours =>
       resolveTargetHours(this, playStyle.toPlayStyle) ??

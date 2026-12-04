@@ -95,7 +95,7 @@ class _GameCardState extends ConsumerState<GameCard> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final isPlaying = game.status.toGameStatus == GameStatus.playing;
-    final hoursPlayed = game.playtimeMinutes / 60.0;
+    final hoursPlayed = game.hoursPlayed;
     final target = game.displayTargetHours;
     final progress =
         target != null ? (hoursPlayed / target).clamp(0.0, 1.0) : null;

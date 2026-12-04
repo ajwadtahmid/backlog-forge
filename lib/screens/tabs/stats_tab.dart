@@ -8,6 +8,7 @@ import '../../providers/goals_provider.dart';
 import '../../providers/stats_provider.dart';
 import '../../providers/daily_budget_provider.dart';
 import '../../util/date_format.dart';
+import '../../util/number_format.dart';
 import '../../widgets/skeleton_loaders.dart';
 import '../../widgets/stat_card.dart';
 
@@ -194,12 +195,12 @@ class _QuickStatsRow extends StatelessWidget {
     final isMobile = context.isMobileOS;
 
     final items = [
-      (value: '${stats.backlogCount}', label: 'In Backlog'),
-      (value: '${stats.completedCount}', label: 'Completed'),
+      (value: formatCount(stats.backlogCount), label: 'In Backlog'),
+      (value: formatCount(stats.completedCount), label: 'Completed'),
       (value: '${stats.playingCount}', label: 'Playing'),
-      (value: stats.hoursRemaining.toStringAsFixed(0), label: 'Hours left'),
-      (value: stats.totalHoursPlayed.toStringAsFixed(0), label: 'Hours played'),
-      (value: '${stats.neverStartedCount}', label: 'Never started'),
+      (value: formatCount(stats.hoursRemaining), label: 'Hours left'),
+      (value: formatCount(stats.totalHoursPlayed), label: 'Hours played'),
+      (value: formatCount(stats.neverStartedCount), label: 'Never started'),
     ];
 
     if (isMobile) {
@@ -291,11 +292,11 @@ class _DailyBudgetCard extends ConsumerWidget {
     final h = stats.hoursRemaining;
     if (h <= 0) return 'Your backlog is clear!';
     final days = h / budget;
-    if (days < 30) return 'Clears in ~${days.toStringAsFixed(0)} days';
+    if (days < 30) return 'Whole backlog clears in ~${days.toStringAsFixed(0)} days';
     if (days < 365) {
-      return 'Clears in ~${(days / 30.44).toStringAsFixed(1)} months';
+      return 'Whole backlog clears in ~${(days / 30.44).toStringAsFixed(1)} months';
     }
-    return 'Clears in ~${(days / 365.0).toStringAsFixed(1)} years';
+    return 'Whole backlog clears in ~${(days / 365.0).toStringAsFixed(1)} years';
   }
 
   String _fmt(double h) =>
@@ -332,6 +333,12 @@ class _DailyBudgetCard extends ConsumerWidget {
               _clearingLine(budget),
               style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
             ),
+            if (budget > 0)
+              Text(
+                'The date on each game assumes the whole budget goes to that '
+                'game alone.',
+                style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+              ),
             SliderTheme(
               data: SliderTheme.of(context).copyWith(
                 trackHeight: 3,
@@ -653,7 +660,9 @@ class _VelocityCardState extends ConsumerState<_VelocityCard> {
               data: (raw) {
                 final months = _yearData(raw, _year);
                 final total = months.fold(0, (s, e) => s + e.count);
-                final avg = total / 12;
+                // Only months that have happened count toward the average.
+                final now = DateTime.now();
+                final avg = total / (_year == now.year ? now.month : 12);
                 final selMonth = _selectedMonth;
                 final selData = selMonth != null
                     ? months.firstWhere((m) => m.month == selMonth)
@@ -870,15 +879,15 @@ class _DetailsSection extends StatelessWidget {
       (icon: Icons.inventory_2_outlined, label: 'Total Games Tracked', value: '$totalTracked'),
       (icon: Icons.inbox_outlined, label: 'In Backlog', value: '${stats.backlogCount}'),
       (icon: Icons.check_circle_outline, label: 'Completed', value: '${stats.completedCount}'),
-      (icon: Icons.play_circle_outline, label: 'Currently Playing', value: '${stats.playingCount}'),
+      (icon: Icons.play_circle_outline, label: 'Playing', value: '${stats.playingCount}'),
       (icon: Icons.not_started_outlined, label: 'Never Started', value: '${stats.neverStartedCount}'),
       (icon: Icons.hourglass_empty, label: 'Barely Played (<10%)', value: '${stats.barelyPlayedCount}'),
       (icon: Icons.hourglass_bottom, label: 'At Least Halfway', value: '${stats.halfwayDoneCount}'),
-      (icon: Icons.trending_up, label: 'Completed (last 4 months)', value: '${stats.completedQuarterly}'),
-      (icon: Icons.schedule_outlined, label: 'Hours Remaining', value: '${stats.hoursRemaining.toStringAsFixed(0)}h'),
-      (icon: Icons.access_time_outlined, label: 'Hours Played', value: '${stats.totalHoursPlayed.toStringAsFixed(0)}h'),
+      (icon: Icons.trending_up, label: 'Completed, this month and 3 before', value: '${stats.completedQuarterly}'),
+      (icon: Icons.schedule_outlined, label: 'Hours left', value: '${formatCount(stats.hoursRemaining)}h'),
+      (icon: Icons.access_time_outlined, label: 'Hours played', value: '${formatCount(stats.totalHoursPlayed)}h'),
       if (avgBacklogHours != null)
-        (icon: Icons.timer_outlined, label: 'Avg. Backlog Game Length', value: '${avgBacklogHours.toStringAsFixed(0)}h'),
+        (icon: Icons.timer_outlined, label: 'Avg. Hours Left per Game', value: '${avgBacklogHours.toStringAsFixed(0)}h'),
       if (stats.avgCompletionHours != null)
         (icon: Icons.sports_esports_outlined, label: 'Avg. Completed Game', value: '${stats.avgCompletionHours!.toStringAsFixed(0)}h'),
       if (hltbPct != null)

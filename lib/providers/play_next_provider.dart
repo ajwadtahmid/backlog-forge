@@ -257,7 +257,7 @@ class PlayNextNotifier extends Notifier<PlayNextState> {
     final reasons = <int, String>{};
     for (final g in picks) {
       final daysOwned = now.difference(g.addedAt).inDays;
-      final hours = g.playtimeMinutes / 60.0;
+      final hours = g.hoursPlayed;
       final lp = g.lastPlayedAt;
       final daysSincePlayed = lp != null ? now.difference(lp).inDays : null;
       final score = weights[g.id] ?? 0.0;
@@ -292,7 +292,7 @@ class PlayNextNotifier extends Notifier<PlayNextState> {
         for (final g in pool) {
           final target = g.displayTargetHours;
           if (target == null || target <= 0) continue;
-          final played = g.playtimeMinutes / 60.0;
+          final played = g.hoursPlayed;
           if (target - played < AppConstants.kAlmostDoneMinRemainingHours) {
             continue;
           }
@@ -309,7 +309,7 @@ class PlayNextNotifier extends Notifier<PlayNextState> {
         for (final g in pool) {
           final target = g.displayTargetHours;
           if (target == null || target <= 0) continue;
-          final remaining = target - (g.playtimeMinutes / 60.0);
+          final remaining = target - (g.hoursPlayed);
           if (remaining >= AppConstants.kQuickestMinRemainingHours) {
             withData.add((game: g, remaining: remaining));
           }
@@ -352,7 +352,7 @@ class PlayNextNotifier extends Notifier<PlayNextState> {
     final result = <int, double>{};
     for (final g in pool) {
       final daysOwned = now.difference(g.addedAt).inDays.toDouble();
-      final hours = g.playtimeMinutes / 60.0;
+      final hours = g.hoursPlayed;
       final clampedDays = daysOwned.clamp(0.0, _kMaxNeglectDays);
       double score = log(clampedDays + 1) / (hours + 1);
       final extraYears = ((daysOwned - _kMaxNeglectDays) / _kMaxNeglectDays).clamp(0.0, 9.0);

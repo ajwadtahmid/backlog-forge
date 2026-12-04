@@ -76,8 +76,7 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
   // Status and play style are read straight from the watched game, so a change
   // made elsewhere (a sync, a bulk action) shows up here instead of leaving
   // stale selections.
-  double? _targetHours(Game game) =>
-      resolveTargetHours(game, game.playStyle.toPlayStyle);
+  double? _targetHours(Game game) => game.displayTargetHours;
 
   Future<void> _setStatus(Game game, GameStatus next) async {
     if (next == game.status.toGameStatus) return;
@@ -152,15 +151,9 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
     double hoursPlayed,
     double budgetPerDay,
   ) {
-    final remaining = target - hoursPlayed;
-    if (remaining <= 0) return '';
-    final days = (remaining / budgetPerDay).ceil();
-    final now = DateTime.now();
-    final finish = now.add(Duration(days: days));
-    final label = finish.year == now.year
-        ? '${monthAbbr(finish.month)} ${finish.day}'
-        : '${monthAbbr(finish.month)} ${finish.day}, ${finish.year}';
-    return 'At your pace (~${budgetPerDay.toStringAsFixed(1)}h/day), done around $label';
+    final label = doneByDate(target - hoursPlayed, budgetPerDay);
+    if (label == null) return '';
+    return 'If you play only this at ~${budgetPerDay.toStringAsFixed(1)}h/day: done around $label';
   }
 
   Future<void> _showNotesDialog(BuildContext context, Game game) async {
@@ -226,7 +219,7 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
     final game = gameAsync.asData?.value ?? widget.game;
     final dailyBudget = ref.watch(dailyBudgetProvider).asData?.value ?? 0.0;
 
-    final hoursPlayed = game.playtimeMinutes / 60.0;
+    final hoursPlayed = game.hoursPlayed;
     final target = _targetHours(game);
     final progress = target != null
         ? (hoursPlayed / target).clamp(0.0, 1.0)

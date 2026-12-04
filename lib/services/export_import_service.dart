@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import '../constants.dart';
 import 'database/app_database.dart';
+import '../models/game.dart';
 import '../models/game_status.dart';
 import '../models/play_style.dart';
 import 'app_logger.dart';
@@ -79,7 +80,7 @@ class ExportImportService {
       buffer.writeln([
         _csvField(g.name),
         g.status,
-        (g.playtimeMinutes / 60.0).toStringAsFixed(2),
+        g.hoursPlayed.toStringAsFixed(2),
         g.rating?.toString() ?? '',
         _csvField(g.hltbName ?? ''),
         g.essentialHours?.toStringAsFixed(1) ?? '',

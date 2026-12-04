@@ -120,7 +120,7 @@ class StatsDao extends DatabaseAccessor<AppDatabase> with _$StatsDaoMixin {
       if (target == null || target <= 0) continue;
 
       hltbCovered++;
-      final played = g.playtimeMinutes / 60.0;
+      final played = g.hoursPlayed;
       final ratio = played / target;
 
       hoursRemaining += (target - played).clamp(0.0, double.infinity);
