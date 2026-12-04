@@ -12,6 +12,7 @@ import '../../providers/library_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/steam_profile_provider.dart';
 import '../../util/platform.dart';
+import '../../util/text_scale.dart';
 import '../../providers/theme_provider.dart';
 import '../../theme.dart' show AppFont;
 import '../../services/app_logger.dart';
@@ -60,8 +61,6 @@ class SettingsTab extends ConsumerWidget {
                   title: const Text('Guest Mode'),
                   subtitle: const Text(
                     'Your library stays on this phone',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
                   trailing: FilledButton(
                     onPressed: () => showModalBottomSheet<void>(
@@ -160,21 +159,11 @@ class SettingsTab extends ConsumerWidget {
                     icon: Icons.flag_outlined,
                     title: 'Playstyle',
                     subtitle: 'Determines when a game counts as finished',
-                    button: SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      style: SegmentedButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      segments: const [
-                        ButtonSegment(value: 'essential', label: Text('Story')),
-                        ButtonSegment(value: 'extended', label: Text('Extended')),
-                        ButtonSegment(value: 'completionist', label: Text('100%')),
-                      ],
-                      selected: {threshold},
-                      onSelectionChanged: (s) =>
-                          ref.read(setCompletionThresholdProvider)(s.first),
-                    ),
+                    button: _OptionPicker<String>(
+ options: const [('essential', 'Story'), ('extended', 'Extended'), ('completionist', '100%')],
+ selected: threshold,
+ onChanged: ref.read(setCompletionThresholdProvider),
+ ),
                   );
                 },
               ),
@@ -199,21 +188,11 @@ class SettingsTab extends ConsumerWidget {
                     : themeMode == ThemeMode.light
                         ? 'Light'
                         : 'System default',
-                button: SegmentedButton<ThemeMode>(
-                  showSelectedIcon: false,
-                  style: SegmentedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  segments: const [
-                    ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-                    ButtonSegment(value: ThemeMode.system, label: Text('System')),
-                    ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
-                  ],
-                  selected: {themeMode},
-                  onSelectionChanged: (s) =>
-                      ref.read(themeProvider.notifier).setTheme(s.first),
-                ),
+                button: _OptionPicker<ThemeMode>(
+ options: const [(ThemeMode.light, 'Light'), (ThemeMode.system, 'System'), (ThemeMode.dark, 'Dark')],
+ selected: themeMode,
+ onChanged: ref.read(themeProvider.notifier).setTheme,
+ ),
               ),
               const Divider(height: 1),
               _SettingRow(
@@ -233,21 +212,11 @@ class SettingsTab extends ConsumerWidget {
                   icon: Icons.navigation_outlined,
                   title: 'Navigation Position',
                   subtitle: 'Choose where navigation appears',
-                  button: SegmentedButton<NavigationPosition>(
-                    showSelectedIcon: false,
-                    style: SegmentedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    segments: const [
-                      ButtonSegment(value: NavigationPosition.top, label: Text('Top')),
-                      ButtonSegment(value: NavigationPosition.left, label: Text('Left')),
-                      ButtonSegment(value: NavigationPosition.right, label: Text('Right')),
-                    ],
-                    selected: {ref.watch(navigationPositionProvider)},
-                    onSelectionChanged: (s) =>
-                        ref.read(navigationPositionProvider.notifier).setPosition(s.first),
-                  ),
+                  button: _OptionPicker<NavigationPosition>(
+ options: const [(NavigationPosition.top, 'Top'), (NavigationPosition.left, 'Left'), (NavigationPosition.right, 'Right')],
+ selected: ref.watch(navigationPositionProvider),
+ onChanged: ref.read(navigationPositionProvider.notifier).setPosition,
+ ),
                 ),
               ],
             ],
@@ -692,6 +661,48 @@ class _PreviewRow extends StatelessWidget {
                   ?.copyWith(color: color)),
         ),
       ],
+    );
+  }
+}
+
+/// A short list of exclusive choices. A segmented button when there is room;
+/// at large text the segments would break words mid-word, so the choices
+/// become chips that wrap onto as many lines as they need.
+class _OptionPicker<T> extends StatelessWidget {
+  const _OptionPicker({
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final List<(T, String)> options;
+  final T selected;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLargeText(context)) {
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final (value, label) in options)
+            ChoiceChip(
+              label: Text(label),
+              selected: value == selected,
+              onSelected: (_) => onChanged(value),
+            ),
+        ],
+      );
+    }
+    return SegmentedButton<T>(
+      showSelectedIcon: false,
+      segments: [
+        for (final (value, label) in options)
+          ButtonSegment(value: value, label: Text(label)),
+      ],
+      selected: {selected},
+      onSelectionChanged: (s) => onChanged(s.first),
     );
   }
 }

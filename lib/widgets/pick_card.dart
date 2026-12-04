@@ -65,24 +65,34 @@ class PickCard extends StatelessWidget {
                     ),
                     if (subtitle != null && subtitle!.isNotEmpty) ...[
                       const SizedBox(height: 4),
-                      Text(
-                        subtitle!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 12,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      // "a  |  b  |  c": each part stays whole and the line
+                      // breaks between parts, never inside one.
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 2,
+                        children: [
+                          for (final part in subtitle!.split('  |  '))
+                            Text(
+                              part,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                        ],
                       ),
                     ],
                     if (estimatedDoneBy != null) ...[
                       const SizedBox(height: 2),
                       Text(
                         estimatedDoneBy!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.8),
-                          fontSize: 11,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                       ),
                     ],
                   ],

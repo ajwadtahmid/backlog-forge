@@ -234,8 +234,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           },
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(44),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 12),
                     ),
-                    child: const Text('Browse without Steam'),
+                    child: const Text('Browse without Steam',
+                        textAlign: TextAlign.center),
                   ),
 
                   const SizedBox(height: 8),
@@ -418,7 +421,7 @@ class _SignInSheetState extends ConsumerState<SignInSheet> {
           const SizedBox(height: 12),
           OutlinedButton(
             onPressed: _busy ? null : () => Navigator.pop(context),
-            child: const Text('Continue as Guest'),
+            child: const Text('Browse without Steam'),
           ),
         ],
       ),

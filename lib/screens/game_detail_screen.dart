@@ -245,7 +245,11 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         title: _toolbarSolid
-            ? Text(game.name, maxLines: 1, overflow: TextOverflow.ellipsis)
+            ? Tooltip(
+                message: game.name,
+                child: Text(game.name,
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
+              )
             : null,
         leading: Padding(
           padding: const EdgeInsets.all(8),
@@ -341,7 +345,7 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
                       width: double.infinity,
                       child: Text(
                         game.name,
-                        maxLines: 2,
+                        maxLines: 4,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: kDetailTitleSize,

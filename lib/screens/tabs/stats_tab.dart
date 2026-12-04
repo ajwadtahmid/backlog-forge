@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../constants.dart';
 import '../../util/platform.dart';
+import '../../util/text_scale.dart';
 import '../../providers/goals_provider.dart';
 import '../../providers/stats_provider.dart';
 import '../../providers/daily_budget_provider.dart';
@@ -202,13 +203,18 @@ class _QuickStatsRow extends StatelessWidget {
     ];
 
     if (isMobile) {
-      return GridView.count(
-        crossAxisCount: 3,
+      // Cell height follows the text size (value, label and padding), and
+      // large text drops to two columns so numbers and labels keep their room.
+      final scale = textScaleOf(context).clamp(1.0, 3.0);
+      return GridView(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        crossAxisSpacing: 8,
-        mainAxisSpacing: 8,
-        childAspectRatio: 1.2,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: isLargeText(context) ? 2 : 3,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+          mainAxisExtent: 60 * scale + 24,
+        ),
         children: items
             .map((item) => _StatChip(value: item.value, label: item.label))
             .toList(),
@@ -247,12 +253,16 @@ class _StatChip extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            value,
-            style: tt.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: cs.primary,
-              height: 1.1,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: tt.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: cs.primary,
+                height: 1.1,
+              ),
             ),
           ),
           const SizedBox(height: 5),
@@ -710,11 +720,18 @@ class _VelocityCardState extends ConsumerState<_VelocityCard> {
                           : ratio.clamp(0.04, 1.0) * kBarMax;
 
                       final isSelected = _selectedMonth == m.month;
-                      return Expanded(
-                        child: GestureDetector(
-                          onTap: isFuture ? null : () => setState(() {
+                      void toggle() => setState(() {
                             _selectedMonth = isSelected ? null : m.month;
-                          }),
+                          });
+                      return Expanded(
+                        child: Semantics(
+                          label: '${monthAbbr(m.month)}: ${m.count} completed',
+                          button: !isFuture,
+                          selected: isSelected,
+                          onTap: isFuture ? null : toggle,
+                          excludeSemantics: true,
+                        child: GestureDetector(
+                          onTap: isFuture ? null : toggle,
                           child: Padding(
                             padding:
                                 const EdgeInsets.symmetric(horizontal: 1.5),
@@ -729,6 +746,7 @@ class _VelocityCardState extends ConsumerState<_VelocityCard> {
                                           alignment: Alignment.bottomCenter,
                                           child: Text(
                                             '${m.count}',
+                                            textScaler: TextScaler.noScaling,
                                             style: TextStyle(
                                               fontSize: 9,
                                               color: isSelected
@@ -786,7 +804,12 @@ class _VelocityCardState extends ConsumerState<_VelocityCard> {
                                   child: Align(
                                     alignment: Alignment.topCenter,
                                     child: Text(
-                                      monthAbbr(m.month),
+                                      // One letter at large text; the label
+                                      // box is fixed, so it is not scaled.
+                                      isLargeText(context)
+                                          ? monthAbbr(m.month)[0]
+                                          : monthAbbr(m.month),
+                                      textScaler: TextScaler.noScaling,
                                       style: TextStyle(
                                         fontSize: 9,
                                         color: isSelected
@@ -807,6 +830,7 @@ class _VelocityCardState extends ConsumerState<_VelocityCard> {
                               ],
                             ),
                           ),
+                        ),
                         ),
                       );
                     }).toList(),

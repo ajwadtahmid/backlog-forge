@@ -21,9 +21,17 @@ class PlayNextTab extends ConsumerWidget {
 
     final isShuffle = state.method == FindMethod.shuffle;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
-      child: Column(
+    // One scroll view for the whole tab: at large text, on a short phone or in
+    // landscape the controls alone can fill the screen, and the picks must
+    // still be reachable.
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // ── Method selector ───────────────────────────────────────
@@ -114,31 +122,41 @@ class PlayNextTab extends ConsumerWidget {
           ],
 
           const SizedBox(height: 24),
-
-          if (state.loading)
-            const Expanded(child: PlayNextSkeleton())
-          else if (!state.spun)
-            Expanded(
-              child: _PlayNextHint(
-                backlogEmpty:
-                    ref.watch(backlogSortedProvider).asData?.value.isEmpty ??
-                        false,
+                  ],
+                ),
               ),
-            )
-          else if (state.spun)
-            _PicksSection(
-              picks: state.picks,
-              method: state.method,
-              focusedView: state.focusedView,
-              lockedIds: state.lockedIds,
-              onToggleLock: notifier.toggleLock,
-              scoreReasons: state.scoreReasons,
-              progressThreshold: state.progressThreshold,
-              focusedDisplayCount: state.focusedDisplayCount,
-              onLoadMore: notifier.loadMoreFocused,
-            ),
-        ],
-      ),
+              if (state.loading)
+                const SliverToBoxAdapter(
+                  child: SizedBox(height: 396, child: PlayNextSkeleton()),
+                )
+              else if (!state.spun)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _PlayNextHint(
+                    backlogEmpty: ref
+                            .watch(backlogSortedProvider)
+                            .asData
+                            ?.value
+                            .isEmpty ??
+                        false,
+                  ),
+                )
+              else
+                _PicksSection(
+                  picks: state.picks,
+                  method: state.method,
+                  focusedView: state.focusedView,
+                  lockedIds: state.lockedIds,
+                  onToggleLock: notifier.toggleLock,
+                  scoreReasons: state.scoreReasons,
+                  progressThreshold: state.progressThreshold,
+                  focusedDisplayCount: state.focusedDisplayCount,
+                  onLoadMore: notifier.loadMoreFocused,
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -178,6 +196,36 @@ class _PlayNextHint extends StatelessWidget {
   }
 }
 
+/// A card's title: icon and text on one line, the text allowed to wrap so it
+/// is never clipped at large text sizes.
+class _CardTitle extends StatelessWidget {
+  const _CardTitle({required this.icon, required this.title, required this.color});
+  final IconData icon;
+  final String title;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 7),
+        Flexible(
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Full-width action card used for the Shuffle "Find Games" button.
 class _ActionCard extends StatelessWidget {
   const _ActionCard({
@@ -195,32 +243,18 @@ class _ActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
-
-    return AnimatedContainer(
-      duration: kAnimNormal,
-      decoration: BoxDecoration(
+    return Semantics(
+      button: true,
+      enabled: !loading,
+      child: Material(
         color: cs.primary,
         borderRadius: BorderRadius.circular(12),
-      ),
-      child: InkWell(
-        onTap: loading ? null : onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 18, color: cs.onPrimary),
-              const SizedBox(width: 7),
-              Text(
-                title,
-                style: tt.titleSmall?.copyWith(
-                  color: cs.onPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: loading ? null : onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: _CardTitle(icon: icon, title: title, color: cs.onPrimary),
           ),
         ),
       ),
@@ -247,32 +281,21 @@ class _FocusedViewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
-
     final bgColor = selected ? cs.primary : cs.surfaceContainerHigh;
     final fgColor = selected ? cs.onPrimary : cs.onSurface;
 
-    return AnimatedContainer(
-      duration: kAnimNormal,
-      curve: Curves.easeInOut,
-      color: bgColor,
-      child: InkWell(
-        onTap: loading ? null : onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 18, color: fgColor),
-              const SizedBox(width: 7),
-              Text(
-                title,
-                style: tt.titleSmall?.copyWith(
-                  color: fgColor,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: !loading,
+      child: Material(
+        color: bgColor,
+        animationDuration: kAnimNormal,
+        child: InkWell(
+          onTap: loading ? null : onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: _CardTitle(icon: icon, title: title, color: fgColor),
           ),
         ),
       ),
@@ -357,43 +380,33 @@ class _MethodCard extends StatelessWidget {
         ? cs.onPrimary.withValues(alpha: 0.75)
         : cs.onSurfaceVariant;
 
-    return AnimatedContainer(
-      duration: kAnimNormal,
-      curve: Curves.easeInOut,
-      decoration: BoxDecoration(
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
         color: bgColor,
-        borderRadius: BorderRadius.circular(12),
-        border: selected ? null : Border.all(color: cs.outlineVariant),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 18, color: fgColor),
-                  const SizedBox(width: 7),
-                  Text(
-                    title,
-                    style: tt.titleSmall?.copyWith(
-                      color: fgColor,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: tt.bodySmall?.copyWith(color: subColor),
-              ),
-            ],
+        animationDuration: kAnimNormal,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: selected ? BorderSide.none : BorderSide(color: cs.outlineVariant),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                _CardTitle(icon: icon, title: title, color: fgColor),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  style: tt.bodySmall?.copyWith(color: subColor),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -401,6 +414,7 @@ class _MethodCard extends StatelessWidget {
   }
 }
 
+/// The picks, as slivers inside the tab's scroll view.
 class _PicksSection extends ConsumerWidget {
   const _PicksSection({
     required this.picks,
@@ -512,7 +526,8 @@ class _PicksSection extends ConsumerWidget {
           'No backlog games have time-to-beat data yet. Try syncing first.',
         _ => 'Your backlog is empty.',
       };
-      return Expanded(
+      return SliverFillRemaining(
+        hasScrollBody: false,
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -541,12 +556,11 @@ class _PicksSection extends ConsumerWidget {
         ? 'Only ${picks.length} game${picks.length == 1 ? '' : 's'} matched.'
         : null;
 
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (countMsg != null)
-            Padding(
+    return SliverMainAxisGroup(
+      slivers: [
+        if (countMsg != null)
+          SliverToBoxAdapter(
+            child: Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(
                 countMsg,
@@ -554,43 +568,43 @@ class _PicksSection extends ConsumerWidget {
                 textAlign: TextAlign.center,
               ),
             ),
-          Expanded(
-            child: ListView.separated(
-              itemCount: displayPicks.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (_, i) {
-                final game = displayPicks[i];
-                final reason = scoreReasons[game.id];
-                return PickCard(
-                  game: game,
-                  subtitle: _subtitle(game),
-                  estimatedDoneBy: _estimatedDoneBy(game, budget),
-                  locked: isShuffle && lockedIds.contains(game.id),
-                  onToggleLock:
-                      isShuffle ? () => onToggleLock(game.id) : null,
-                  onShowReason: (isShuffle && reason != null)
-                      ? () => _showReason(context, game, reason)
-                      : null,
-                );
-              },
+          ),
+        SliverList.separated(
+          itemCount: displayPicks.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (_, i) {
+            final game = displayPicks[i];
+            final reason = scoreReasons[game.id];
+            return PickCard(
+              game: game,
+              subtitle: _subtitle(game),
+              estimatedDoneBy: _estimatedDoneBy(game, budget),
+              locked: isShuffle && lockedIds.contains(game.id),
+              onToggleLock: isShuffle ? () => onToggleLock(game.id) : null,
+              onShowReason: (isShuffle && reason != null)
+                  ? () => _showReason(context, game, reason)
+                  : null,
+            );
+          },
+        ),
+        if (hasMore)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: OutlinedButton.icon(
+                onPressed: onLoadMore,
+                icon: const Icon(Icons.expand_more, size: 18),
+                label: Text(
+                  'Load ${remaining.clamp(1, AppConstants.kPickCount)} more'
+                  '  ·  $remaining remaining',
+                ),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 44),
+                ),
+              ),
             ),
           ),
-          if (hasMore) ...[
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: onLoadMore,
-              icon: const Icon(Icons.expand_more, size: 18),
-              label: Text(
-                'Load ${remaining.clamp(1, AppConstants.kPickCount)} more'
-                '  ·  $remaining remaining',
-              ),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 44),
-              ),
-            ),
-          ],
-        ],
-      ),
+      ],
     );
   }
 }

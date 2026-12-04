@@ -221,10 +221,10 @@ class _GameCardState extends ConsumerState<GameCard> {
                           const SizedBox(height: 3),
                           Text(
                             estimatedDoneByLabel(target - hoursPlayed, budget) ?? '',
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: cs.onSurfaceVariant.withValues(alpha: 0.7),
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: cs.onSurfaceVariant),
                           ),
                         ],
                       ],

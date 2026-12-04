@@ -1,3 +1,4 @@
+import '../../util/text_scale.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -285,8 +286,7 @@ mixin GameListTabMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     Widget? extraControls,
     IconData emptyIcon = Icons.inbox_outlined,
   }) {
-    return Column(
-      children: [
+    final headerChildren = <Widget>[
         if (!selectionMode) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
@@ -325,8 +325,8 @@ mixin GameListTabMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           if (gamesFuture.asData?.value.isNotEmpty ?? false)
             _swipeHint(context),
         ],
-        Expanded(
-          child: gamesFuture.when(
+    ];
+    final listBody = gamesFuture.when(
             loading: () => const GameListSkeleton(),
             error: (e, _) => Center(child: Text('Error: $e')),
             data: (games) {
@@ -469,10 +469,24 @@ mixin GameListTabMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
                 ],
               );
             },
-          ),
-        ),
-      ],
-    );
+          );
+
+    // On a short window (a phone in landscape) or at large text the pinned
+    // search, filter and hint rows would leave no room for the list: let them
+    // scroll away with it instead.
+    final size = MediaQuery.sizeOf(context);
+    final compact =
+        size.height < 500 || (isLargeText(context) && size.height < 760);
+    if (compact && headerChildren.isNotEmpty) {
+      return NestedScrollView(
+        floatHeaderSlivers: true,
+        headerSliverBuilder: (_, _) => [
+          SliverToBoxAdapter(child: Column(children: headerChildren)),
+        ],
+        body: listBody,
+      );
+    }
+    return Column(children: [...headerChildren, Expanded(child: listBody)]);
   }
 }
 
@@ -576,6 +590,9 @@ class BulkActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Three captioned actions do not fit one row at large text: keep the icons
+    // (each has a tooltip and a screen-reader label) and drop the captions.
+    final large = isLargeText(context);
     return Material(
       elevation: 8,
       child: SafeArea(
@@ -589,9 +606,12 @@ class BulkActionBar extends StatelessWidget {
                 tooltip: 'Cancel',
                 onPressed: onCancel,
               ),
-              Text(
-                '$selectedCount selected',
-                style: Theme.of(context).textTheme.bodyMedium,
+              Flexible(
+                child: Text(
+                  '$selectedCount selected',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               const Spacer(),
               // Icon over a short caption: three bare icons had to be guessed.
@@ -608,10 +628,11 @@ class BulkActionBar extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(action.icon),
-                          Text(
-                            action.shortLabel ?? action.label,
-                            style: Theme.of(context).textTheme.labelSmall,
-                          ),
+                          if (!large)
+                            Text(
+                              action.shortLabel ?? action.label,
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
                         ],
                       ),
                     ),

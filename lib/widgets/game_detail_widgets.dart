@@ -223,19 +223,16 @@ class EditIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 32,
-      height: 32,
-      child: IconButton(
-        padding: EdgeInsets.zero,
-        tooltip: tooltip,
-        icon: Icon(
-          Icons.edit_outlined,
-          size: 16,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-        onPressed: onPressed,
+    // Default tap target (48 dp): the icon is small but the hit area is not.
+    return IconButton(
+      visualDensity: VisualDensity.compact,
+      tooltip: tooltip,
+      icon: Icon(
+        Icons.edit_outlined,
+        size: 16,
+        color: Theme.of(context).colorScheme.primary,
       ),
+      onPressed: onPressed,
     );
   }
 }
