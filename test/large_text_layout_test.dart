@@ -78,9 +78,9 @@ void main() {
 
     testWidgets('opens with the whole value selected', (tester) async {
       final c = await open(tester);
-      expect(c.text, '0.0');
+      expect(c.text, '0');
       expect(c.selection.start, 0);
-      expect(c.selection.end, 3);
+      expect(c.selection.end, 1);
     });
 
     testWidgets('typing over the selection gives 12.5, not 0.012.5',

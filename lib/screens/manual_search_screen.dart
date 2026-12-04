@@ -93,7 +93,7 @@ class _ManualSearchScreenState extends ConsumerState<ManualSearchScreen> {
             SnackBar(content: Text('"$gameName" is already in your library')),
           );
         }
-        setState(() => _addingGameName = '');
+        if (mounted) setState(() => _addingGameName = '');
         return;
       }
 
@@ -124,7 +124,7 @@ class _ManualSearchScreenState extends ConsumerState<ManualSearchScreen> {
           ),
         );
         if (shouldAdd != true) {
-          setState(() => _addingGameName = '');
+          if (mounted) setState(() => _addingGameName = '');
           return;
         }
       }

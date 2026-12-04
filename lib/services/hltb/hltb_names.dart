@@ -21,7 +21,7 @@ abstract final class HltbNames {
     return name
         .replaceAll(_symbols, '')
         .replaceAll(_asciiMarks, '')
-        .replaceAll(RegExp(r'[^\w\s]'), ' ')
+        .replaceAll(RegExp(r'[^\p{L}\p{N}_\s]', unicode: true), ' ')
         .replaceAll(RegExp(r'\s{2,}'), ' ')
         .trim()
         .toLowerCase();
@@ -48,9 +48,10 @@ abstract final class HltbNames {
   static double similarity(String a, String b) {
     final x = normalise(a);
     final y = normalise(b);
+    // Two names with nothing comparable left are not the same game.
+    if (x.isEmpty || y.isEmpty) return 0.0;
     if (x == y) return 1.0;
     final longest = math.max(x.length, y.length);
-    if (longest == 0) return 1.0;
     return 1.0 - _levenshtein(x, y) / longest;
   }
 

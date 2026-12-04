@@ -1,3 +1,4 @@
+import '../services/app_logger.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -72,6 +73,11 @@ class _HltbUpdateScreenState extends ConsumerState<HltbUpdateScreen> {
           SnackBar(content: Text('HLTB data updated for "${widget.game.name}"')),
         );
       }
+    } catch (e, st) {
+      AppLogger.instance.error('Failed to apply HLTB result', e, st);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not update the game. Please try again.')),
+      );
     } finally {
       if (mounted) setState(() => _applying = false);
     }

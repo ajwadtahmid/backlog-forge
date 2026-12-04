@@ -17,3 +17,8 @@ String formatCount(num value) {
 /// Percent of [target] reached by [played], clamped to 0-100, as text.
 String progressPercentText(double played, double target) =>
     '${((played / target) * 100).clamp(0.0, 100.0).toStringAsFixed(0)}%';
+
+/// Reads a number typed by the user; a comma works as the decimal mark
+/// ("1,5" is 1.5). Null when it is not a number.
+double? parseDecimal(String text) =>
+    double.tryParse(text.trim().replaceAll(',', '.'));

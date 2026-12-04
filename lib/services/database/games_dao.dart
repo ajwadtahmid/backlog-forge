@@ -372,27 +372,46 @@ class GamesDao extends DatabaseAccessor<AppDatabase> with _$GamesDaoMixin {
 
     switch (mode) {
       case SortMode.alphabetical:
-        return [(g) => OrderingTerm(expression: g.name, mode: OrderingMode.asc)];
+        return [
+          (g) => OrderingTerm(expression: g.name, mode: OrderingMode.asc),
+          (g) => OrderingTerm.asc(g.id),
+        ];
       case SortMode.progress:
-        return [(g) => OrderingTerm.desc(progressExpr)];
+        return [
+          (g) => OrderingTerm.desc(progressExpr),
+          (g) => OrderingTerm.asc(g.name),
+          (g) => OrderingTerm.asc(g.id),
+        ];
       case SortMode.shortest:
         final hoursExpr = remaining ? remainingExpr : nullGuard;
         return [
           (g) => OrderingTerm(expression: nullGuard.isNull(), mode: OrderingMode.asc),
           (g) => OrderingTerm.asc(hoursExpr),
+          (g) => OrderingTerm.asc(g.name),
+          (g) => OrderingTerm.asc(g.id),
         ];
       case SortMode.longest:
         final hoursExpr = remaining ? remainingExpr : nullGuard;
         return [
           (g) => OrderingTerm(expression: nullGuard.isNull(), mode: OrderingMode.asc),
           (g) => OrderingTerm.desc(hoursExpr),
+          (g) => OrderingTerm.asc(g.name),
+          (g) => OrderingTerm.asc(g.id),
         ];
       case SortMode.neglected:
-        return [(g) => OrderingTerm.asc(g.addedAt)];
+        // Steam games all get the same added time on the first sync, so name
+        // and id keep their order stable.
+        return [
+          (g) => OrderingTerm.asc(g.addedAt),
+          (g) => OrderingTerm.asc(g.name),
+          (g) => OrderingTerm.asc(g.id),
+        ];
       case SortMode.highestRated:
         return [
           (g) => OrderingTerm(expression: g.rating.isNull(), mode: OrderingMode.asc),
           (g) => OrderingTerm.desc(g.rating),
+          (g) => OrderingTerm.asc(g.name),
+          (g) => OrderingTerm.asc(g.id),
         ];
     }
   }

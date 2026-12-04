@@ -47,7 +47,11 @@ double? _resolveTarget(Game g, CompletionThreshold t) {
     CompletionThreshold.extended => g.extendedHours,
     CompletionThreshold.completionist => g.completionistHours,
   };
-  if (preferred != null) return preferred;
-
-  return g.essentialHours ?? g.extendedHours ?? g.completionistHours;
+  // A zero or negative estimate is not a target: it would mark the game
+  // finished the moment it is saved.
+  double? positive(double? v) => v != null && v > 0 ? v : null;
+  return positive(preferred) ??
+      positive(g.essentialHours) ??
+      positive(g.extendedHours) ??
+      positive(g.completionistHours);
 }

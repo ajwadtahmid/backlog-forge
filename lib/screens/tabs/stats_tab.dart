@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../constants.dart';
@@ -413,51 +414,78 @@ String _progressCaption(int completed, int goal, DateTime now) {
   return '$completed / $goal — ${goal - completed} to go';
 }
 
+/// The quarterly goal dialog. Owns its controller and says what is wrong
+/// instead of ignoring a Save with a bad number.
+class _GoalDialog extends StatefulWidget {
+  const _GoalDialog({required this.current});
+  final int? current;
+
+  @override
+  State<_GoalDialog> createState() => _GoalDialogState();
+}
+
+class _GoalDialogState extends State<_GoalDialog> {
+  late final TextEditingController _controller = TextEditingController(
+      text: widget.current != null ? '${widget.current}' : '');
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final n = int.tryParse(_controller.text.trim());
+    if (n == null || n <= 0) {
+      setState(() => _error = 'Enter a whole number above 0');
+      return;
+    }
+    Navigator.of(context).pop(n);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Quarterly completion goal'),
+      content: TextField(
+        controller: _controller,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: InputDecoration(
+          labelText: 'Games to complete',
+          hintText: 'e.g. 3',
+          errorText: _error,
+        ),
+        autofocus: true,
+        onChanged: (_) => setState(() => _error = null),
+        onSubmitted: (_) => _save(),
+      ),
+      actions: [
+        if (widget.current != null)
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(-1),
+            child: const Text('Remove'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(onPressed: _save, child: const Text('Save')),
+      ],
+    );
+  }
+}
+
 class _QuarterGoalCard extends ConsumerWidget {
   const _QuarterGoalCard();
 
   Future<void> _editGoal(
       BuildContext context, WidgetRef ref, int? current) async {
-    final controller =
-        TextEditingController(text: current != null ? '$current' : '');
     final result = await showDialog<int?>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Quarterly completion goal'),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Games to complete',
-            hintText: 'e.g. 3',
-          ),
-          autofocus: true,
-          onSubmitted: (v) {
-            final n = int.tryParse(v.trim());
-            if (n != null && n > 0) Navigator.of(ctx).pop(n);
-          },
-        ),
-        actions: [
-          if (current != null)
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(-1),
-              child: const Text('Remove'),
-            ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final n = int.tryParse(controller.text.trim());
-              if (n != null && n > 0) Navigator.of(ctx).pop(n);
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+      builder: (_) => _GoalDialog(current: current),
     );
-    controller.dispose();
     if (result == null) return;
     if (result == -1) {
       ref.read(quarterGoalProvider.notifier).setGoal(null);

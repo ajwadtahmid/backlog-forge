@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../constants.dart';
+import '../../util/number_format.dart';
 import '../game_detail_widgets.dart';
 
 /// Return type for [HltbDialog]. Carries the three nullable hour fields.
@@ -52,6 +53,13 @@ Widget _compactDialog(
 
 // ── Playtime dialog ───────────────────────────────────────────────────────────
 
+/// Hours for a text field: up to two decimals, trailing zeros dropped.
+String _hoursText(double? hours) {
+  if (hours == null) return '';
+  final t = hours.toStringAsFixed(2);
+  return t.contains('.') ? t.replaceFirst(RegExp(r'\.?0+$'), '') : t;
+}
+
 class PlaytimeDialog extends StatefulWidget {
   const PlaytimeDialog({
     super.key,
@@ -67,12 +75,14 @@ class PlaytimeDialog extends StatefulWidget {
 
 class _PlaytimeDialogState extends State<PlaytimeDialog> {
   late final TextEditingController _ctrl;
+  late final String _initialText;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _ctrl = TextEditingController(text: widget.initialHours.toStringAsFixed(1));
+    _initialText = _hoursText(widget.initialHours);
+    _ctrl = TextEditingController(text: _initialText);
     // Start with the whole value selected so typing replaces it instead of
     // appending to "0.0".
     _ctrl.selection = TextSelection(
@@ -88,7 +98,13 @@ class _PlaytimeDialogState extends State<PlaytimeDialog> {
   }
 
   void _submit() {
-    final hours = double.tryParse(_ctrl.text.trim());
+    // Unchanged text keeps the exact stored value (the field shows fewer
+    // decimals than minutes can hold).
+    if (_ctrl.text == _initialText) {
+      Navigator.pop(context, widget.initialHours);
+      return;
+    }
+    final hours = parseDecimal(_ctrl.text);
     if (hours == null || !hours.isFinite || hours < 0) {
       setState(() => _error = 'Enter a valid number (e.g. 12.5)');
       return;
@@ -185,19 +201,14 @@ class HltbDialog extends StatefulWidget {
 
 class _HltbDialogState extends State<HltbDialog> {
   late final TextEditingController _ess, _ext, _cmp;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
-    _ess = TextEditingController(
-      text: widget.essential?.toStringAsFixed(1) ?? '',
-    );
-    _ext = TextEditingController(
-      text: widget.extended?.toStringAsFixed(1) ?? '',
-    );
-    _cmp = TextEditingController(
-      text: widget.completionist?.toStringAsFixed(1) ?? '',
-    );
+    _ess = TextEditingController(text: _hoursText(widget.essential));
+    _ext = TextEditingController(text: _hoursText(widget.extended));
+    _cmp = TextEditingController(text: _hoursText(widget.completionist));
   }
 
   @override
@@ -208,14 +219,46 @@ class _HltbDialogState extends State<HltbDialog> {
     super.dispose();
   }
 
-  void _submit() => Navigator.pop(
-    context,
-    HltbDialogResult(
-      double.tryParse(_ess.text.trim()),
-      double.tryParse(_ext.text.trim()),
-      double.tryParse(_cmp.text.trim()),
-    ),
-  );
+  /// One field: blank clears it, unchanged text keeps the stored value, and
+  /// anything else must be a sensible number of hours. Returns false (and
+  /// sets the error) when it is not.
+  bool _read(TextEditingController c, double? original, void Function(double?) out) {
+    final text = c.text.trim();
+    if (text.isEmpty) {
+      out(null);
+      return true;
+    }
+    if (text == _hoursText(original)) {
+      out(original);
+      return true;
+    }
+    final v = parseDecimal(text);
+    if (v == null || !v.isFinite || v <= 0 || v > AppConstants.kMaxHltbHours) {
+      setState(() => _error =
+          'Enter hours above 0 and up to ${AppConstants.kMaxHltbHours.toStringAsFixed(0)} (e.g. 12.5), or leave a field blank to clear it.');
+      return false;
+    }
+    out(v);
+    return true;
+  }
+
+  void _submit() {
+    double? ess, ext, cmp;
+    if (_read(_ess, widget.essential, (v) => ess = v) &&
+        _read(_ext, widget.extended, (v) => ext = v) &&
+        _read(_cmp, widget.completionist, (v) => cmp = v)) {
+      Navigator.pop(context, HltbDialogResult(ess, ext, cmp));
+    }
+  }
+
+  Widget _errorText(BuildContext context) => _error == null
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(_error!,
+              style: TextStyle(
+                  fontSize: 12, color: Theme.of(context).colorScheme.error)),
+        );
 
   @override
   Widget build(BuildContext context) {
@@ -223,7 +266,7 @@ class _HltbDialogState extends State<HltbDialog> {
       return _compactDialog(
         context,
         onSave: _submit,
-        body: Row(
+        body: Column(mainAxisSize: MainAxisSize.min, children: [Row(
           children: [
             Expanded(
               child: HoursField(controller: _ess, label: 'Essential'),
@@ -237,7 +280,7 @@ class _HltbDialogState extends State<HltbDialog> {
               child: HoursField(controller: _cmp, label: 'Completionist'),
             ),
           ],
-        ),
+        ), _errorText(context)]),
       );
     }
     return AlertDialog(
@@ -261,6 +304,7 @@ class _HltbDialogState extends State<HltbDialog> {
           HoursField(controller: _ext, label: 'Extended'),
           const SizedBox(height: 10),
           HoursField(controller: _cmp, label: 'Completionist'),
+          _errorText(context),
         ],
       ),
       actions: [
@@ -280,49 +324,70 @@ class _HltbDialogState extends State<HltbDialog> {
 Future<String?> showNotesDialog(
   BuildContext context,
   String? currentNotes,
-) async {
-  final ctrl = TextEditingController(text: currentNotes ?? '');
-  final saved = await showDialog<String?>(
-    context: context,
-    builder: (ctx) => isCompactDialog(ctx)
-        ? _compactDialog(
-            ctx,
-            onSave: () => Navigator.pop(ctx, ctrl.text),
-            body: TextField(
-              controller: ctrl,
-              maxLines: 2,
-              minLines: 1,
-              decoration: const InputDecoration(
-                labelText: 'Notes',
-                border: OutlineInputBorder(),
-                isDense: true,
-              ),
-            ),
-          )
-        : AlertDialog(
-            scrollable: true,
-            title: const Text('Notes'),
-            content: TextField(
-              controller: ctrl,
-              maxLines: 5,
-              minLines: 3,
-              decoration: const InputDecoration(
-                hintText: 'Add personal notes…',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, ctrl.text),
-                child: const Text('Save'),
-              ),
-            ],
+) =>
+    showDialog<String?>(
+      context: context,
+      builder: (_) => _NotesDialog(initial: currentNotes ?? ''),
+    );
+
+/// Owns its controller, so it is disposed with the dialog and not while the
+/// closing animation is still showing the field.
+class _NotesDialog extends StatefulWidget {
+  const _NotesDialog({required this.initial});
+  final String initial;
+
+  @override
+  State<_NotesDialog> createState() => _NotesDialogState();
+}
+
+class _NotesDialogState extends State<_NotesDialog> {
+  late final TextEditingController _ctrl =
+      TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext ctx) {
+    void save() => Navigator.pop(ctx, _ctrl.text);
+    if (isCompactDialog(ctx)) {
+      return _compactDialog(
+        ctx,
+        onSave: save,
+        body: TextField(
+          controller: _ctrl,
+          maxLines: 2,
+          minLines: 1,
+          decoration: const InputDecoration(
+            labelText: 'Notes',
+            border: OutlineInputBorder(),
+            isDense: true,
           ),
-  );
-  ctrl.dispose();
-  return saved;
+        ),
+      );
+    }
+    return AlertDialog(
+      scrollable: true,
+      title: const Text('Notes'),
+      content: TextField(
+        controller: _ctrl,
+        maxLines: 5,
+        minLines: 3,
+        decoration: const InputDecoration(
+          hintText: 'Add personal notes…',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Cancel'),
+        ),
+        TextButton(onPressed: save, child: const Text('Save')),
+      ],
+    );
+  }
 }

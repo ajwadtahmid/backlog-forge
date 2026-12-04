@@ -1,3 +1,4 @@
+import '../../services/app_logger.dart';
 import '../../util/text_scale.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
@@ -59,6 +60,17 @@ mixin GameListTabMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       selectionMode = false;
       selectedIds.clear();
     });
+  }
+
+  /// Runs a bulk action; a failed write leaves a message instead of an
+  /// unhandled error and a selection that cannot be left.
+  Future<void> guarded(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (e, st) {
+      AppLogger.instance.error('Bulk action failed', e, st);
+      showSnack('Could not update the games. Please try again.');
+    }
   }
 
   void showSnack(String message) {

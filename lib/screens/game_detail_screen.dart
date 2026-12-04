@@ -1,3 +1,4 @@
+import '../services/app_logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -103,6 +104,13 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
     final rating = value == 0 ? null : value.toInt();
     try {
       await ref.read(gameActionsProvider).setRating(game, rating);
+    } catch (e, st) {
+      AppLogger.instance.error('Failed to save rating', e, st);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save the rating.')),
+        );
+      }
     } finally {
       if (mounted) setState(() => _draftRating = null);
     }
@@ -132,7 +140,13 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
         completionist: game.completionistHours,
       ),
     );
-    if (result != null && mounted) {
+    // Saving without a change must not mark the game as hand-edited, which
+    // would stop later HowLongToBeat refreshes from updating it.
+    final unchanged = result != null &&
+        result.essential == game.essentialHours &&
+        result.extended == game.extendedHours &&
+        result.completionist == game.completionistHours;
+    if (result != null && !unchanged && mounted) {
       await _withSaving(
         () => ref
             .read(gameActionsProvider)
