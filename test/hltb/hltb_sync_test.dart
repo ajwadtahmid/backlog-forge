@@ -6,7 +6,7 @@ import 'package:backlogforge/models/time_to_beat.dart';
 import 'package:backlogforge/providers/library_provider.dart';
 import 'package:backlogforge/services/database/app_database.dart';
 import 'package:backlogforge/services/export_import_service.dart';
-import 'package:backlogforge/services/hltb_sync_service.dart';
+import 'package:backlogforge/services/hltb/hltb_sync_service.dart';
 import 'package:backlogforge/services/sync_exception.dart';
 
 const _steamId = 's1';

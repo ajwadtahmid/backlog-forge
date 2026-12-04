@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:backlogforge/models/play_style.dart';
 import 'package:backlogforge/models/game.dart';
 import 'package:backlogforge/models/game_status.dart';
 import 'package:backlogforge/services/database/app_database.dart';
@@ -33,20 +34,20 @@ void main() {
   group('a game\'s own Play Style decides when it is finished', () {
     test('without one, the global Playstyle applies', () {
       final g = _game(minutes: 600, essential: 8, extended: 20);
-      expect(calculateStatus(g, CompletionThreshold.essential),
+      expect(calculateStatus(g, PlayStyle.essential),
           GameStatus.completed);
-      expect(calculateStatus(g, CompletionThreshold.extended),
+      expect(calculateStatus(g, PlayStyle.extended),
           GameStatus.backlog);
     });
 
     test('with one, it overrides the global Playstyle', () {
       final g = _game(
           minutes: 600, essential: 8, extended: 20, playStyle: 'extended');
-      expect(calculateStatus(g, CompletionThreshold.essential),
+      expect(calculateStatus(g, PlayStyle.essential),
           GameStatus.backlog);
       final short = _game(
           minutes: 600, essential: 8, extended: 9, playStyle: 'essential');
-      expect(calculateStatus(short, CompletionThreshold.completionist),
+      expect(calculateStatus(short, PlayStyle.completionist),
           GameStatus.completed);
     });
   });

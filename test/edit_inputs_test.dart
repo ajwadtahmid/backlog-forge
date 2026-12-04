@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:backlogforge/models/play_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:backlogforge/models/game_status.dart';
 import 'package:backlogforge/services/database/games_dao.dart' show SortMode;
@@ -94,7 +95,7 @@ void main() {
       manualOverride: false,
       hltbVerified: false,
     );
-    expect(calculateStatus(g, CompletionThreshold.essential),
+    expect(calculateStatus(g, PlayStyle.essential),
         GameStatus.backlog);
   });
 

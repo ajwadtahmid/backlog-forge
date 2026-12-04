@@ -384,7 +384,7 @@ class _DailyBudgetCard extends ConsumerWidget {
               ),
             ),
             Text(
-              'HLTB coverage: ${stats.hltbCovered} / ${stats.hltbTotal} backlog games',
+              'Time to Beat coverage: ${stats.hltbCovered} / ${stats.hltbTotal} backlog games',
               style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
             ),
           ],
@@ -940,7 +940,7 @@ class _DetailsSection extends StatelessWidget {
       if (stats.avgCompletionHours != null)
         (icon: Icons.sports_esports_outlined, label: 'Avg. Completed Game', value: '${stats.avgCompletionHours!.toStringAsFixed(0)}h'),
       if (hltbPct != null)
-        (icon: Icons.data_usage, label: 'HLTB Coverage', value: '${hltbPct.toStringAsFixed(0)}%'),
+        (icon: Icons.data_usage, label: 'Time to Beat coverage', value: '${hltbPct.toStringAsFixed(0)}%'),
     ];
 
     return Card(

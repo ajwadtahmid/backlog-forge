@@ -147,7 +147,7 @@ class SettingsTab extends ConsumerWidget {
                     : () => ref.read(syncStateProvider.notifier).sync(),
               ),
               const Divider(height: 1),
-              // Completion threshold
+              // Default Play Style
               settingsAsync.when(
                 loading: () => const ListTile(title: Text('Loading…')),
                 error: (_, _) => const ListTile(title: Text('Could not load this setting')),
@@ -157,11 +157,15 @@ class SettingsTab extends ConsumerWidget {
                   return _SettingRow(
                     icon: Icons.flag_outlined,
                     title: 'Playstyle',
-                    subtitle: 'Determines when a game counts as finished',
+                    subtitle: 'Default for games without their own; each game can override it',
                     button: _OptionPicker<String>(
- options: const [('essential', 'Story'), ('extended', 'Extended'), ('completionist', '100%')],
+ options: const [
+          ('essential', 'Essential'),
+          ('extended', 'Extended'),
+          ('completionist', 'Completionist'),
+        ],
  selected: threshold,
- onChanged: ref.read(setCompletionThresholdProvider),
+ onChanged: ref.read(setDefaultPlayStyleProvider),
  ),
                   );
                 },
@@ -282,14 +286,14 @@ class SettingsTab extends ConsumerWidget {
   String _syncSubtitle(SyncState syncState) {
     if (syncState.status == SyncStatus.syncing) {
       if (syncState.hltbTotal != null) {
-        return 'Fetching HLTB data (${syncState.hltbCurrent}/${syncState.hltbTotal})…';
+        return 'Fetching Time to Beat data (${syncState.hltbCurrent}/${syncState.hltbTotal})…';
       }
       return 'Fetching library from Steam…';
     }
     if (syncState.status == SyncStatus.error) {
       return syncState.errorMessage ?? 'Sync failed';
     }
-    return 'Sync your Steam library and HLTB data';
+    return 'Sync your Steam library and Time to Beat data';
   }
 
   Widget _sectionHeader(BuildContext context, String label) => Padding(
@@ -701,7 +705,9 @@ class _OptionPicker<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isLargeText(context)) {
+    // Chips also when a label is long: a segment would break the word mid-way
+    // ("Completionis / t") on a phone-width screen.
+    if (isLargeText(context) || options.any((o) => o.$2.length > 10)) {
       return Wrap(
         spacing: 8,
         runSpacing: 8,

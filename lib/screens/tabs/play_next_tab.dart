@@ -65,8 +65,8 @@ class PlayNextTab extends ConsumerWidget {
                   icon: Icons.local_fire_department,
                   title: 'Endgame',
                   subtitle: 'Games you\'re almost done with or can finish fastest',
-                  selected: state.method == FindMethod.focused,
-                  onTap: () => notifier.setMethod(FindMethod.focused),
+                  selected: state.method == FindMethod.endgame,
+                  onTap: () => notifier.setMethod(FindMethod.endgame),
                 ),
               ),
             ],
@@ -95,12 +95,12 @@ class PlayNextTab extends ConsumerWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: _FocusedViewCard(
+                      child: _EndgameViewCard(
                         icon: Icons.hourglass_bottom,
                         title: 'Almost Done',
-                        selected: state.focusedView == FocusedView.progress,
+                        selected: state.endgameView == EndgameView.almostDone,
                         loading: state.loading,
-                        onTap: () => notifier.setFocusedView(FocusedView.progress),
+                        onTap: () => notifier.setEndgameView(EndgameView.almostDone),
                       ),
                     ),
                     VerticalDivider(
@@ -109,12 +109,12 @@ class PlayNextTab extends ConsumerWidget {
                       color: Theme.of(context).colorScheme.outlineVariant,
                     ),
                     Expanded(
-                      child: _FocusedViewCard(
+                      child: _EndgameViewCard(
                         icon: Icons.bolt,
                         title: 'Quickest',
-                        selected: state.focusedView == FocusedView.quickest,
+                        selected: state.endgameView == EndgameView.quickest,
                         loading: state.loading,
-                        onTap: () => notifier.setFocusedView(FocusedView.quickest),
+                        onTap: () => notifier.setEndgameView(EndgameView.quickest),
                       ),
                     ),
                   ],
@@ -123,10 +123,10 @@ class PlayNextTab extends ConsumerWidget {
             ),
 
           // ── Progress filter (Almost Done only) ────────────────────
-          if (!isShuffle && state.focusedView == FocusedView.progress) ...[
+          if (!isShuffle && state.endgameView == EndgameView.almostDone) ...[
             const SizedBox(height: 12),
             _ProgressThresholdRow(
-              threshold: state.progressThreshold,
+              threshold: state.almostDoneThreshold,
               onChanged: notifier.updateProgressThreshold,
               onChangeEnd: (_) => notifier.applyProgressThreshold(),
             ),
@@ -156,13 +156,13 @@ class PlayNextTab extends ConsumerWidget {
                       state.picks,
                       ref.watch(playNextLiveGamesProvider).asData?.value),
                   method: state.method,
-                  focusedView: state.focusedView,
+                  endgameView: state.endgameView,
                   lockedIds: state.lockedIds,
                   onToggleLock: notifier.toggleLock,
                   scoreReasons: state.scoreReasons,
-                  progressThreshold: state.progressThreshold,
-                  focusedDisplayCount: state.focusedDisplayCount,
-                  onLoadMore: notifier.loadMoreFocused,
+                  almostDoneThreshold: state.almostDoneThreshold,
+                  endgameDisplayCount: state.endgameDisplayCount,
+                  onLoadMore: notifier.loadMoreEndgame,
                 ),
             ],
           ),
@@ -274,8 +274,8 @@ class _ActionCard extends StatelessWidget {
 }
 
 /// Selection card for "Almost Done" / "Quickest" sub-views.
-class _FocusedViewCard extends StatelessWidget {
-  const _FocusedViewCard({
+class _EndgameViewCard extends StatelessWidget {
+  const _EndgameViewCard({
     required this.icon,
     required this.title,
     required this.selected,
@@ -432,23 +432,23 @@ class _PicksSection extends ConsumerWidget {
   const _PicksSection({
     required this.picks,
     required this.method,
-    required this.focusedView,
+    required this.endgameView,
     required this.lockedIds,
     required this.onToggleLock,
     required this.scoreReasons,
-    required this.progressThreshold,
-    required this.focusedDisplayCount,
+    required this.almostDoneThreshold,
+    required this.endgameDisplayCount,
     required this.onLoadMore,
   });
 
   final List<Game> picks;
   final FindMethod method;
-  final FocusedView focusedView;
+  final EndgameView endgameView;
   final Set<int> lockedIds;
   final void Function(int) onToggleLock;
   final Map<int, String> scoreReasons;
-  final double progressThreshold;
-  final int focusedDisplayCount;
+  final double almostDoneThreshold;
+  final int endgameDisplayCount;
   final VoidCallback onLoadMore;
 
   String _subtitle(Game game) {
@@ -485,9 +485,9 @@ class _PicksSection extends ConsumerWidget {
         final progressStr = '${pct.toStringAsFixed(0)}% completed  |  ~${formatHours(rem)} left';
         return playedPart.isEmpty ? progressStr : '$playedPart  |  $progressStr';
 
-      case FindMethod.focused:
-        switch (focusedView) {
-          case FocusedView.progress:
+      case FindMethod.endgame:
+        switch (endgameView) {
+          case EndgameView.almostDone:
             final target = game.displayTargetHours;
             if (target == null || target <= 0) return '';
             final played = game.hoursPlayed;
@@ -495,7 +495,7 @@ class _PicksSection extends ConsumerWidget {
             final rem = (target - played).clamp(0.0, double.infinity);
             return '${pct.toStringAsFixed(0)}% completed  |  ~${formatHours(rem)} left';
 
-          case FocusedView.quickest:
+          case EndgameView.quickest:
             final target = game.displayTargetHours;
             if (target == null) return 'Unknown length';
             final remaining = (target - game.hoursPlayed)
@@ -531,11 +531,11 @@ class _PicksSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final budget = ref.watch(dailyBudgetProvider).asData?.value ?? 0.0;
     if (picks.isEmpty) {
-      final thresholdPct = (progressThreshold * 100).round();
-      final message = switch ((method, focusedView)) {
-        (FindMethod.focused, FocusedView.progress) =>
+      final thresholdPct = (almostDoneThreshold * 100).round();
+      final message = switch ((method, endgameView)) {
+        (FindMethod.endgame, EndgameView.almostDone) =>
           'No games are ≥$thresholdPct% complete. Try lowering the threshold above.',
-        (FindMethod.focused, FocusedView.quickest) =>
+        (FindMethod.endgame, EndgameView.quickest) =>
           'No backlog games have time-to-beat data yet. Try syncing first.',
         _ => 'Your backlog is empty.',
       };
@@ -561,9 +561,9 @@ class _PicksSection extends ConsumerWidget {
     final isShuffle = method == FindMethod.shuffle;
     final displayPicks = isShuffle
         ? picks
-        : picks.take(focusedDisplayCount).toList();
-    final hasMore = !isShuffle && picks.length > focusedDisplayCount;
-    final remaining = picks.length - focusedDisplayCount;
+        : picks.take(endgameDisplayCount).toList();
+    final hasMore = !isShuffle && picks.length > endgameDisplayCount;
+    final remaining = picks.length - endgameDisplayCount;
 
     final countMsg = isShuffle && picks.length < AppConstants.kPickCount
         ? 'Only ${picks.length} game${picks.length == 1 ? '' : 's'} matched.'

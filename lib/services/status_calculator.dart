@@ -3,26 +3,18 @@ import '../models/game_status.dart';
 import '../models/play_style.dart';
 import '../services/database/app_database.dart';
 
-enum CompletionThreshold { essential, extended, completionist }
-
 /// Derives a game's computed status from its playtime and time-to-beat data.
 ///
 /// A game's own Play Style, when it has one, decides what counts as finished;
-/// [t] (Settings → Playstyle) applies to games without one.
+/// [t] (the default Play Style in Settings) applies to games without one.
 ///
 /// Completion check always runs first: if the user has logged enough hours the
 /// game is marked completed regardless of any manual override. Only below the
 /// threshold does the override apply (preserving e.g. a "playing" state the
 /// user set manually).
-GameStatus calculateStatus(Game g, CompletionThreshold t) {
+GameStatus calculateStatus(Game g, PlayStyle t) {
   final own = g.playStyle;
-  final threshold = own == null
-      ? t
-      : switch (own.toPlayStyle) {
-          PlayStyle.essential => CompletionThreshold.essential,
-          PlayStyle.extended => CompletionThreshold.extended,
-          PlayStyle.completionist => CompletionThreshold.completionist,
-        };
+  final threshold = own == null ? t : own.toPlayStyle;
   final target = _resolveTarget(g, threshold);
 
   // Auto-complete takes priority over manual overrides so users can't
@@ -41,11 +33,11 @@ GameStatus calculateStatus(Game g, CompletionThreshold t) {
 
 /// Returns the target hours for the preferred threshold, falling back
 /// through the remaining thresholds if the preferred data is missing.
-double? _resolveTarget(Game g, CompletionThreshold t) {
+double? _resolveTarget(Game g, PlayStyle t) {
   final preferred = switch (t) {
-    CompletionThreshold.essential => g.essentialHours,
-    CompletionThreshold.extended => g.extendedHours,
-    CompletionThreshold.completionist => g.completionistHours,
+    PlayStyle.essential => g.essentialHours,
+    PlayStyle.extended => g.extendedHours,
+    PlayStyle.completionist => g.completionistHours,
   };
   // A zero or negative estimate is not a target: it would mark the game
   // finished the moment it is saved.

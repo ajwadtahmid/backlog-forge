@@ -77,8 +77,8 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
     await container.read(authProvider.future);
     container.listen(playNextProvider, (_, _) {});
-    container.read(playNextProvider.notifier).setMethod(FindMethod.focused);
-    expect(container.read(playNextProvider).method, FindMethod.focused);
+    container.read(playNextProvider.notifier).setMethod(FindMethod.endgame);
+    expect(container.read(playNextProvider).method, FindMethod.endgame);
 
     await container.read(authProvider.notifier).completeSignIn('7656');
 

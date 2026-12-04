@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:backlogforge/models/play_style.dart';
 import 'package:backlogforge/services/database/app_database.dart';
 import 'package:backlogforge/services/status_calculator.dart';
 import 'package:backlogforge/models/game_status.dart';
@@ -38,13 +39,13 @@ void main() {
   group('calculateStatus', () {
     group('no HLTB data', () {
       test('returns backlog when no hours set', () {
-        expect(calculateStatus(_game(), CompletionThreshold.essential),
+        expect(calculateStatus(_game(), PlayStyle.essential),
             GameStatus.backlog);
       });
 
       test('manual override respected when no HLTB data', () {
         final g = _game(status: 'playing', manualOverride: true);
-        expect(calculateStatus(g, CompletionThreshold.essential),
+        expect(calculateStatus(g, PlayStyle.essential),
             GameStatus.playing);
       });
     });
@@ -52,19 +53,19 @@ void main() {
     group('essential threshold', () {
       test('below essential → backlog', () {
         final g = _game(playtimeMinutes: 59, essential: 1.5);
-        expect(calculateStatus(g, CompletionThreshold.essential),
+        expect(calculateStatus(g, PlayStyle.essential),
             GameStatus.backlog);
       });
 
       test('exactly at essential → completed', () {
         final g = _game(playtimeMinutes: 90, essential: 1.5); // 1.5h = 90min
-        expect(calculateStatus(g, CompletionThreshold.essential),
+        expect(calculateStatus(g, PlayStyle.essential),
             GameStatus.completed);
       });
 
       test('above essential → completed', () {
         final g = _game(playtimeMinutes: 200, essential: 1.5);
-        expect(calculateStatus(g, CompletionThreshold.essential),
+        expect(calculateStatus(g, PlayStyle.essential),
             GameStatus.completed);
       });
     });
@@ -72,14 +73,14 @@ void main() {
     group('extended threshold', () {
       test('above extended → completed', () {
         final g = _game(playtimeMinutes: 600, extended: 9.0);
-        expect(calculateStatus(g, CompletionThreshold.extended),
+        expect(calculateStatus(g, PlayStyle.extended),
             GameStatus.completed);
       });
 
       test('falls back to essential if extended is null', () {
         // No extended hours; falls back to essential
         final g = _game(playtimeMinutes: 120, essential: 1.5, extended: null);
-        expect(calculateStatus(g, CompletionThreshold.extended),
+        expect(calculateStatus(g, PlayStyle.extended),
             GameStatus.completed);
       });
 
@@ -87,7 +88,7 @@ void main() {
         final g = _game(
             playtimeMinutes: 60, essential: 0.5, extended: 5.0);
         // 1h played / 5h extended → not done
-        expect(calculateStatus(g, CompletionThreshold.extended),
+        expect(calculateStatus(g, PlayStyle.extended),
             GameStatus.backlog);
       });
     });
@@ -97,7 +98,7 @@ void main() {
         // completionist=null, extended=null → falls back to essential=1.5h
         // 2h played >= 1.5h essential → completed
         final g = _game(playtimeMinutes: 120, essential: 1.5);
-        expect(calculateStatus(g, CompletionThreshold.completionist),
+        expect(calculateStatus(g, PlayStyle.completionist),
             GameStatus.completed);
       });
 
@@ -109,7 +110,7 @@ void main() {
           completionist: 3.0,
         );
         // 2h played < 3h completionist
-        expect(calculateStatus(g, CompletionThreshold.completionist),
+        expect(calculateStatus(g, PlayStyle.completionist),
             GameStatus.backlog);
       });
     });
@@ -123,7 +124,7 @@ void main() {
           status: 'playing',
           manualOverride: true,
         );
-        expect(calculateStatus(g, CompletionThreshold.essential),
+        expect(calculateStatus(g, PlayStyle.essential),
             GameStatus.completed);
       });
 
@@ -134,7 +135,7 @@ void main() {
           status: 'playing',
           manualOverride: true,
         );
-        expect(calculateStatus(g, CompletionThreshold.essential),
+        expect(calculateStatus(g, PlayStyle.essential),
             GameStatus.playing);
       });
 
@@ -145,7 +146,7 @@ void main() {
           status: 'completed',
           manualOverride: true,
         );
-        expect(calculateStatus(g, CompletionThreshold.essential),
+        expect(calculateStatus(g, PlayStyle.essential),
             GameStatus.completed);
       });
 
@@ -156,7 +157,7 @@ void main() {
           status: 'playing',
           manualOverride: false,
         );
-        expect(calculateStatus(g, CompletionThreshold.essential),
+        expect(calculateStatus(g, PlayStyle.essential),
             GameStatus.backlog);
       });
     });

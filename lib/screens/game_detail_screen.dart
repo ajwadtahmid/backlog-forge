@@ -503,7 +503,7 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
                     ),
                     if (game.hltbName != null)
                       TextSpan(
-                        text: ' (${game.hltbName} on HLTB)',
+                        text: ' (${game.hltbName} on HowLongToBeat)',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,

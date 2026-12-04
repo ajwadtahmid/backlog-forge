@@ -4,7 +4,7 @@ import 'artwork_image.dart';
 
 /// A card tile displaying a single HLTB search result.
 /// [trailing] is the action widget placed at the end of the row (e.g. add or apply button).
-/// [showNoDataLabel] controls whether a "No HLTB data available" subtitle is
+/// [showNoDataLabel] controls whether a "No Time to Beat data available" subtitle is
 /// shown when all three hour fields are null (true for update flow; false for
 /// add flow where the subtitle is simply omitted).
 class HltbResultTile extends StatelessWidget {
@@ -40,7 +40,7 @@ class HltbResultTile extends StatelessWidget {
         ],
       );
     } else if (showNoDataLabel) {
-      subtitle = const Text('No HLTB data available');
+      subtitle = const Text('No Time to Beat data available');
     }
 
     return Card(

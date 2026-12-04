@@ -72,7 +72,7 @@ Designed for PC gamers who own large Steam libraries and want a structured, low-
 
 - **Automatic Completion Tracking** — Compares your actual playtime against HowLongToBeat targets to mark games as completed, in progress, or unstarted — no manual input needed. Supports Essential, Extended, and Completionist targets per game.
 
-- **Play Next Recommendations** — Two modes to cut through decision paralysis: Shuffle picks a weighted random game from your backlog, while Homestretch surfaces games you're closest to finishing — either by percentage or fewest hours remaining.
+- **Play Next Recommendations** — Two modes to cut through decision paralysis: Shuffle picks a weighted random game from your backlog, while Endgame surfaces games you're closest to finishing: Almost Done (50% or more through your target) or Quickest (fewest hours left).
 
 - **Library Statistics** — A full stats dashboard with your completion grade (A+ → D-), hours remaining to clear your backlog, average finish time, monthly completion velocity, and a daily budget calculator showing how long until your backlog is clear.
 
@@ -100,7 +100,7 @@ Designed for PC gamers who own large Steam libraries and want a structured, low-
 - **Configurable play style** — choose Essential, Extended, or Completionist as your personal target per game
 - **Manual status override** — set any game to Playing or Completed regardless of playtime
 - **Play Next — Shuffle** — weighted random pick from your backlog with lockable picks
-- **Play Next — Homestretch** — surface games closest to the finish line (by % or hours remaining)
+- **Play Next — Endgame** — surface games closest to the finish line (by % or hours remaining)
 - **Per-game notes & ratings** — add a 1–10 rating and freeform notes to any game
 - **Finish-by projection** — estimates your finish date based on your daily gaming budget
 - **Library statistics** — completion grade (A+ → D-), hours to clear backlog, avg. finish time, velocity chart

@@ -70,7 +70,7 @@ class _HltbUpdateScreenState extends ConsumerState<HltbUpdateScreen> {
       if (mounted) {
         context.pop();
         messenger.showSnackBar(
-          SnackBar(content: Text('HLTB data updated for "${widget.game.name}"')),
+          SnackBar(content: Text('Time to Beat updated for "${widget.game.name}"')),
         );
       }
     } catch (e, st) {

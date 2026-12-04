@@ -16,7 +16,7 @@ import 'package:backlogforge/providers/library_provider.dart';
 import 'package:backlogforge/services/database/app_database.dart';
 import 'package:backlogforge/services/hltb/hltb_client.dart';
 import 'package:backlogforge/services/hltb/hltb_resolver.dart';
-import 'package:backlogforge/services/hltb_sync_service.dart';
+import 'package:backlogforge/services/hltb/hltb_sync_service.dart';
 import 'package:backlogforge/services/steam_service.dart';
 
 final _db = Platform.environment['E2E_DB'];

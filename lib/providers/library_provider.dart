@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart';
 import '../services/database/app_database.dart';
-import '../services/hltb_sync_service.dart';
+import '../services/hltb/hltb_sync_service.dart';
 import '../services/steam_service.dart';
 import '../services/sync_exception.dart';
 import '../services/app_logger.dart';
@@ -168,9 +168,9 @@ class SyncNotifier extends Notifier<SyncState> {
       final offline = hltbResult.networkFailed > 0 &&
           hltbResult.networkFailed == hltbResult.failed;
       parts.add(offline
-          ? 'No internet connection — HLTB data for $pending $s is missing. '
+          ? 'No internet connection — HowLongToBeat data for $pending $s is missing. '
               'They will be retried on the next sync.'
-          : 'Couldn\'t get HLTB data for $pending $s right now — '
+          : 'Couldn\'t get HowLongToBeat data for $pending $s right now — '
               'they will be retried on the next sync.');
     }
     return parts.isEmpty ? null : parts.join('\n');

@@ -19,10 +19,10 @@ void main() {
             essentialHours: Value(hours),
           ));
 
-  Future<List<String>> pick(FocusedView v, [double threshold = 0.5]) async {
+  Future<List<String>> pick(EndgameView v, [double threshold = 0.5]) async {
     final pool = await db.gamesDao.getAllGames('me');
     return [
-      for (final g in PlayNextNotifier.pickFocused(pool, v, threshold)) g.name,
+      for (final g in PlayNextNotifier.pickEndgame(pool, v, threshold)) g.name,
     ];
   }
 
@@ -33,13 +33,13 @@ void main() {
     await add(3, hours: 10, minutes: 900); // 150%          -> hidden
     await add(4, hours: 10, minutes: 597); // 0.05h left    -> hidden
     await add(5, hours: 10, minutes: 300); // 50%, 5h left  -> shown
-    expect(await pick(FocusedView.progress), ['G1', 'G5']);
+    expect(await pick(EndgameView.almostDone), ['G1', 'G5']);
   });
 
   test('Almost Done still respects the slider threshold', () async {
     await add(1, hours: 10, minutes: 540); // 90%
     await add(2, hours: 10, minutes: 300); // 50%
-    expect(await pick(FocusedView.progress, 0.8), ['G1']);
+    expect(await pick(EndgameView.almostDone, 0.8), ['G1']);
   });
 
   test('Quickest needs at least half an hour left', () async {
@@ -49,7 +49,7 @@ void main() {
     await add(4, hours: 3, minutes: 160); //  ~0.33h left -> hidden
     await add(5, hours: 3, minutes: 179); //  0.02h left  -> hidden
     await add(6, hours: 3, minutes: 400); //  past it     -> hidden
-    expect(await pick(FocusedView.quickest), ['G3', 'G2', 'G1']);
+    expect(await pick(EndgameView.quickest), ['G3', 'G2', 'G1']);
   });
 
   test('games with a missing or zero estimate are left out of both views',
@@ -57,7 +57,7 @@ void main() {
     await add(1, hours: null, minutes: 600);
     await add(2, hours: 0, minutes: 600);
     await add(3, hours: 4, minutes: 120); // valid: 50%, 2h left
-    expect(await pick(FocusedView.progress), ['G3']);
-    expect(await pick(FocusedView.quickest), ['G3']);
+    expect(await pick(EndgameView.almostDone), ['G3']);
+    expect(await pick(EndgameView.quickest), ['G3']);
   });
 }

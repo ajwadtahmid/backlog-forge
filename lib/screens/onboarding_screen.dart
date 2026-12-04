@@ -181,7 +181,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   const _FeatureBullet(
                     icon: Icons.bolt_outlined,
                     title: 'Find what\'s almost done',
-                    body: 'Homestretch mode surfaces games you\'re '
+                    body: 'Endgame mode surfaces games you\'re '
                         'already halfway through, so you can finally finish them.',
                   ),
                   const SizedBox(height: 12),

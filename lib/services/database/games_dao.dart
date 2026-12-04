@@ -5,6 +5,7 @@ import '../../constants.dart';
 import '../import_merge.dart';
 import '../hltb/hltb_names.dart';
 import '../status_calculator.dart';
+import '../../models/play_style.dart';
 import '../../models/time_to_beat.dart';
 import '../../models/game_status.dart';
 
@@ -144,7 +145,7 @@ class GamesDao extends DatabaseAccessor<AppDatabase> with _$GamesDaoMixin {
     final settings = await (db.select(db.appSettings)
           ..where((s) => s.steamId.equals(steamId)))
         .getSingleOrNull();
-    final threshold = _parseThreshold(settings?.completionThreshold ?? 'essential');
+    final threshold = settings?.completionThreshold.toPlayStyle ?? PlayStyle.essential;
 
     final now = DateTime.now();
     int autoCompleted = 0;
@@ -248,7 +249,7 @@ class GamesDao extends DatabaseAccessor<AppDatabase> with _$GamesDaoMixin {
           ..where((s) => s.steamId.equals(current.steamId)))
         .getSingleOrNull();
     final threshold =
-        _parseThreshold(settings?.completionThreshold ?? 'essential');
+        settings?.completionThreshold.toPlayStyle ?? PlayStyle.essential;
 
     final newStatus = calculateStatus(current, threshold);
     final needsStamp =
@@ -341,9 +342,6 @@ class GamesDao extends DatabaseAccessor<AppDatabase> with _$GamesDaoMixin {
     });
     return count;
   }
-
-  CompletionThreshold _parseThreshold(String value) =>
-      CompletionThreshold.values.asNameMap()[value] ?? CompletionThreshold.essential;
 
   // Backlog sorts by remaining time (target − played); completed sorts by absolute hours.
   List<OrderClauseGenerator<$GamesTable>> _orderForBacklog(SortMode mode) =>

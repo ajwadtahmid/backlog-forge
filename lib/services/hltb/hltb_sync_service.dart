@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:http/http.dart' as http;
-import '../constants.dart';
-import '../models/time_to_beat.dart';
-import 'app_logger.dart';
-import 'database/app_database.dart';
-import 'database/games_dao.dart';
-import 'sync_exception.dart';
+import '../../constants.dart';
+import '../../models/time_to_beat.dart';
+import '../app_logger.dart';
+import '../database/app_database.dart';
+import '../database/games_dao.dart';
+import '../sync_exception.dart';
 
 /// Resolves one game to HLTB data; null = genuinely not on HLTB.
 /// Matches [HltbResolver.resolve]; a typedef keeps this service testable.

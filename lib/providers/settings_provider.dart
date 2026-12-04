@@ -45,8 +45,8 @@ final clearAllDataProvider =
   };
 });
 
-/// Updates the completion threshold and immediately recalculates all statuses.
-final setCompletionThresholdProvider =
+/// Updates the default Play Style and immediately recalculates all statuses.
+final setDefaultPlayStyleProvider =
     Provider<Future<void> Function(String threshold)>((ref) {
   return (String threshold) async {
     final steamId =

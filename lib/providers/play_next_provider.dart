@@ -13,14 +13,14 @@ enum FindMethod {
   /// Weighted random: neglected and recently-played games score higher.
   shuffle,
 
-  /// Combined focused mode — shows either Progress or Quickest results.
-  focused,
+  /// Endgame mode — shows either Almost Done or Quickest results.
+  endgame,
 }
 
-/// Sub-view for [FindMethod.focused].
-enum FocusedView {
+/// Sub-view for [FindMethod.endgame].
+enum EndgameView {
   /// Games ≥50% through the player's play-style target, closest to done first.
-  progress,
+  almostDone,
 
   /// Games with the fewest hours remaining, sorted ascending.
   quickest,
@@ -30,20 +30,20 @@ class PlayNextState {
   const PlayNextState({
     this.picks = const [],
     this.method = FindMethod.shuffle,
-    this.focusedView = FocusedView.progress,
+    this.endgameView = EndgameView.almostDone,
     this.loading = false,
     this.spun = false,
     this.lockedIds = const {},
     this.scoreReasons = const {},
-    this.progressThreshold = 0.50,
-    this.focusedDisplayCount = AppConstants.kPickCount,
+    this.almostDoneThreshold = 0.50,
+    this.endgameDisplayCount = AppConstants.kPickCount,
   });
   final List<Game> picks;
   final FindMethod method;
 
-  /// Which focused sub-view is currently active (only meaningful when
-  /// [method] == [FindMethod.focused]).
-  final FocusedView focusedView;
+  /// Which Endgame sub-view is currently active (only meaningful when
+  /// [method] == [FindMethod.endgame]).
+  final EndgameView endgameView;
 
   final bool loading;
 
@@ -57,32 +57,32 @@ class PlayNextState {
   final Map<int, String> scoreReasons;
 
   /// Minimum completion ratio (0.50–0.95) for the "Almost Done" view.
-  final double progressThreshold;
+  final double almostDoneThreshold;
 
-  /// How many focused picks to display — grows by [AppConstants.kPickCount]
+  /// How many Endgame picks to display — grows by [AppConstants.kPickCount]
   /// each time the user taps "Load more".
-  final int focusedDisplayCount;
+  final int endgameDisplayCount;
 
   PlayNextState copyWith({
     List<Game>? picks,
     FindMethod? method,
-    FocusedView? focusedView,
+    EndgameView? endgameView,
     bool? loading,
     bool? spun,
     Set<int>? lockedIds,
     Map<int, String>? scoreReasons,
-    double? progressThreshold,
-    int? focusedDisplayCount,
+    double? almostDoneThreshold,
+    int? endgameDisplayCount,
   }) => PlayNextState(
     picks: picks ?? this.picks,
     method: method ?? this.method,
-    focusedView: focusedView ?? this.focusedView,
+    endgameView: endgameView ?? this.endgameView,
     loading: loading ?? this.loading,
     spun: spun ?? this.spun,
     lockedIds: lockedIds ?? this.lockedIds,
     scoreReasons: scoreReasons ?? this.scoreReasons,
-    progressThreshold: progressThreshold ?? this.progressThreshold,
-    focusedDisplayCount: focusedDisplayCount ?? this.focusedDisplayCount,
+    almostDoneThreshold: almostDoneThreshold ?? this.almostDoneThreshold,
+    endgameDisplayCount: endgameDisplayCount ?? this.endgameDisplayCount,
   );
 }
 
@@ -114,37 +114,37 @@ class PlayNextNotifier extends Notifier<PlayNextState> {
     if (state.method == method) return;
     state = state.copyWith(
       method: method,
-      focusedView: FocusedView.progress,
+      endgameView: EndgameView.almostDone,
       lockedIds: const {},
       picks: const [],
       spun: false,
     );
-    // Homestretch auto-loads on selection — the tabs are the primary control.
-    if (method == FindMethod.focused) unawaited(spin());
+    // Endgame auto-loads on selection — the tabs are the primary control.
+    if (method == FindMethod.endgame) unawaited(spin());
   }
 
-  /// Switches the focused sub-view and immediately re-fetches picks.
-  void setFocusedView(FocusedView view) {
-    if (state.focusedView == view && state.spun) return;
-    unawaited(_guarded(() => _focusedSpin(targetView: view)));
+  /// Switches the Endgame sub-view and immediately re-fetches picks.
+  void setEndgameView(EndgameView view) {
+    if (state.endgameView == view && state.spun) return;
+    unawaited(_guarded(() => _endgameSpin(targetView: view)));
   }
 
   /// Updates the displayed threshold value immediately (no re-spin).
   void updateProgressThreshold(double value) {
-    state = state.copyWith(progressThreshold: value);
+    state = state.copyWith(almostDoneThreshold: value);
   }
 
   /// Re-spins with the current threshold (called when the slider is released).
   void applyProgressThreshold() {
-    if (state.spun && state.method == FindMethod.focused) {
-      unawaited(_guarded(() => _focusedSpin(targetView: state.focusedView)));
+    if (state.spun && state.method == FindMethod.endgame) {
+      unawaited(_guarded(() => _endgameSpin(targetView: state.endgameView)));
     }
   }
 
-  /// Shows [AppConstants.kPickCount] more games in the focused list.
-  void loadMoreFocused() {
+  /// Shows [AppConstants.kPickCount] more games in the Endgame list.
+  void loadMoreEndgame() {
     state = state.copyWith(
-      focusedDisplayCount: state.focusedDisplayCount + AppConstants.kPickCount,
+      endgameDisplayCount: state.endgameDisplayCount + AppConstants.kPickCount,
     );
   }
 
@@ -159,8 +159,8 @@ class PlayNextNotifier extends Notifier<PlayNextState> {
   }
 
   Future<void> spin() => _guarded(
-        () => state.method == FindMethod.focused
-            ? _focusedSpin()
+        () => state.method == FindMethod.endgame
+            ? _endgameSpin()
             : _shuffleSpin(),
       );
 
@@ -176,27 +176,27 @@ class PlayNextNotifier extends Notifier<PlayNextState> {
     }
   }
 
-  Future<void> _focusedSpin({FocusedView? targetView}) async {
-    // If a specific view is requested, use it; otherwise first press → progress,
+  Future<void> _endgameSpin({EndgameView? targetView}) async {
+    // If a specific view is requested, use it; otherwise first press → almost done,
     // subsequent presses → toggle to the other view.
     final nextView = targetView ?? (!state.spun
-        ? FocusedView.progress
-        : (state.focusedView == FocusedView.progress
-              ? FocusedView.quickest
-              : FocusedView.progress));
+        ? EndgameView.almostDone
+        : (state.endgameView == EndgameView.almostDone
+              ? EndgameView.quickest
+              : EndgameView.almostDone));
 
     state = state.copyWith(
       loading: true,
       spun: false,
-      focusedView: nextView,
+      endgameView: nextView,
       lockedIds: const {}, // locks don't carry over between deterministic views
-      focusedDisplayCount: AppConstants.kPickCount, // reset pagination on every spin
+      endgameDisplayCount: AppConstants.kPickCount, // reset pagination on every spin
     );
 
     final auth = await ref.read(authProvider.future);
     final steamId = auth.steamId ?? '';
     final backlog = await ref.read(databaseProvider).gamesDao.getBacklog(steamId);
-    final picks = pickFocused(backlog, nextView, state.progressThreshold);
+    final picks = pickEndgame(backlog, nextView, state.almostDoneThreshold);
     state = state.copyWith(picks: picks, loading: false, spun: true);
   }
 
@@ -281,13 +281,13 @@ class PlayNextNotifier extends Notifier<PlayNextState> {
   /// (missing or zero hours) are skipped, and so are games already at or past
   /// their estimate: those are finished, not "almost done" or "quick".
   @visibleForTesting
-  static List<Game> pickFocused(
+  static List<Game> pickEndgame(
     List<Game> pool,
-    FocusedView view,
-    double progressThreshold,
+    EndgameView view,
+    double almostDoneThreshold,
   ) {
     switch (view) {
-      case FocusedView.progress:
+      case EndgameView.almostDone:
         final eligible = <({Game game, double ratio})>[];
         for (final g in pool) {
           final target = g.displayTargetHours;
@@ -297,14 +297,14 @@ class PlayNextNotifier extends Notifier<PlayNextState> {
             continue;
           }
           final ratio = played / target;
-          if (ratio >= progressThreshold) {
+          if (ratio >= almostDoneThreshold) {
             eligible.add((game: g, ratio: ratio));
           }
         }
         eligible.sort((a, b) => b.ratio.compareTo(a.ratio));
         return eligible.map((e) => e.game).toList();
 
-      case FocusedView.quickest:
+      case EndgameView.quickest:
         final withData = <({Game game, double remaining})>[];
         for (final g in pool) {
           final target = g.displayTargetHours;
