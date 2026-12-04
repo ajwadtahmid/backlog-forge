@@ -148,7 +148,7 @@ class StatsDao extends DatabaseAccessor<AppDatabase> with _$StatsDaoMixin {
       watchComputedStats(String steamId) {
     return (select(games)..where((g) => g.steamId.equals(steamId)))
         .watch()
-        .debounceTime(const Duration(milliseconds: 300))
+        .debounceTime(AppConstants.kStatsDebounce)
         .asyncMap((_) => computeStats(steamId));
   }
 
@@ -186,7 +186,7 @@ class StatsDao extends DatabaseAccessor<AppDatabase> with _$StatsDaoMixin {
           String steamId) =>
       (select(games)..where((g) => g.steamId.equals(steamId)))
           .watch()
-          .debounceTime(const Duration(milliseconds: 300))
+          .debounceTime(AppConstants.kStatsDebounce)
           .asyncMap((_) => completedByMonth(steamId));
 
   /// Number of games completed in the last four months (current month + prior 3).

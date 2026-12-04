@@ -29,6 +29,10 @@ abstract final class AppConstants {
   /// shorter than [kSearchDebounce] because it is a local filter, not a request.
   static const kListSearchDebounce = Duration(milliseconds: 150);
 
+  /// Wait for a burst of database writes (a sync) to settle before the Stats
+  /// tab recomputes its numbers.
+  static const kStatsDebounce = Duration(milliseconds: 300);
+
   // ── Query limits ────────────────────────────────────────────────────────────
   /// Maximum search query length; mirrors the server-side cap in app.py.
   static const kMaxQueryLength = 100;
