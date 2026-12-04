@@ -5,6 +5,7 @@ import '../constants.dart';
 import '../providers/search_provider.dart';
 import '../providers/database_provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/game_actions_provider.dart';
 import '../services/app_logger.dart';
 import '../services/hltb/hltb_names.dart';
 import '../widgets/hltb_search_body.dart';
@@ -22,6 +23,7 @@ class _ManualSearchScreenState extends ConsumerState<ManualSearchScreen> {
   Timer? _debounce;
   String _addingGameName = '';
   Set<String> _addedGames = {};
+  Set<String> _manualGames = {};
 
   @override
   void initState() {
@@ -43,6 +45,10 @@ class _ManualSearchScreenState extends ConsumerState<ManualSearchScreen> {
       if (mounted) {
         setState(() {
           _addedGames = games.map((g) => HltbNames.normalise(g.name)).toSet();
+          _manualGames = {
+            for (final g in games)
+              if (g.appId < 0) HltbNames.normalise(g.name),
+          };
         });
       }
     } catch (e) {
@@ -148,6 +154,7 @@ class _ManualSearchScreenState extends ConsumerState<ManualSearchScreen> {
         );
         setState(() {
           _addedGames.add(HltbNames.normalise(gameName));
+          _manualGames.add(HltbNames.normalise(gameName));
         });
       }
     } catch (e, st) {
@@ -187,18 +194,19 @@ class _ManualSearchScreenState extends ConsumerState<ManualSearchScreen> {
         final auth = await ref.read(authProvider.future);
         final steamId = auth.steamId ?? '';
 
-        final game = await db.gamesDao.findByName(gameName, steamId);
+        // Only a manually added game can be removed here; a Steam game with
+        // the same name is managed by sync and keeps its notes and rating.
+        final game = await db.gamesDao.findManualByName(gameName, steamId);
         if (game != null) {
-          await (db.delete(db.games)..where((g) => g.id.equals(game.id))).go();
+          await ref.read(gameActionsProvider).deleteGame(game);
         }
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Removed "$gameName" from backlog')),
           );
-          setState(() {
-            _addedGames.remove(HltbNames.normalise(gameName));
-          });
+          // A Steam game of the same name may remain, so re-read the library.
+          await _loadAddedGames();
         }
       } catch (e, st) {
         AppLogger.instance.error('Failed to remove game "$gameName"', e, st);
@@ -251,10 +259,12 @@ class _ManualSearchScreenState extends ConsumerState<ManualSearchScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(Icons.check, color: Colors.grey),
-                      IconButton(
-                        icon: const Icon(Icons.close, color: Colors.grey),
-                        onPressed: () => _showRemoveConfirmation(result.name),
-                      ),
+                      // Only games added here can be removed here.
+                      if (_manualGames.contains(HltbNames.normalise(result.name)))
+                        IconButton(
+                          icon: const Icon(Icons.close, color: Colors.grey),
+                          onPressed: () => _showRemoveConfirmation(result.name),
+                        ),
                     ],
                   );
                 }

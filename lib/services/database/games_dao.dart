@@ -3,6 +3,7 @@ import 'app_database.dart';
 import 'tables.dart';
 import '../../constants.dart';
 import '../import_merge.dart';
+import '../hltb/hltb_names.dart';
 import '../status_calculator.dart';
 import '../../models/time_to_beat.dart';
 import '../../models/game_status.dart';
@@ -22,11 +23,27 @@ enum ExtraFilter { any, rated, withNotes }
 class GamesDao extends DatabaseAccessor<AppDatabase> with _$GamesDaoMixin {
   GamesDao(super.db);
 
-  /// Finds a game by name for a specific user (used to detect duplicates before manual add).
+  /// Finds a game by name for a specific user (used to detect duplicates before
+  /// manual add). Names are not unique, so this returns the first match.
   Future<Game?> findByName(String name, String steamId) =>
       (select(games)
-            ..where((g) => g.name.equals(name) & g.steamId.equals(steamId)))
+            ..where((g) => g.name.equals(name) & g.steamId.equals(steamId))
+            ..limit(1))
           .getSingleOrNull();
+
+  /// The manually added game (negative appId) whose normalised name matches
+  /// [name], or null. Steam games are never returned: only they are managed by
+  /// sync, and only manual ones may be removed from the search screen.
+  Future<Game?> findManualByName(String name, String steamId) async {
+    final wanted = HltbNames.normalise(name);
+    final rows = await (select(games)
+          ..where((g) => g.steamId.equals(steamId) & g.appId.isSmallerThanValue(0)))
+        .get();
+    for (final g in rows) {
+      if (HltbNames.normalise(g.name) == wanted) return g;
+    }
+    return null;
+  }
 
   /// Returns every game in the library for a user, regardless of status.
   Future<List<Game>> getAllGames(String steamId) =>
@@ -109,6 +126,15 @@ class GamesDao extends DatabaseAccessor<AppDatabase> with _$GamesDaoMixin {
   ///
   /// Returns the number of games that were auto-completed during this pass.
   Future<int> recalculateAllStatuses(String steamId) async {
+    // Earlier versions left the completion date on a game that dropped back to
+    // the backlog; clear it so those rows stop being counted twice.
+    await (update(games)
+          ..where((g) =>
+              g.steamId.equals(steamId) &
+              g.status.equals(GameStatus.backlog.name) &
+              g.completedAt.isNotNull()))
+        .write(const GamesCompanion(completedAt: Value(null)));
+
     final allGames = await getAllGames(steamId);
 
     final settings = await (db.select(db.appSettings)
@@ -167,8 +193,12 @@ class GamesDao extends DatabaseAccessor<AppDatabase> with _$GamesDaoMixin {
     // streams will fire exactly once after all updates below.
     await db.transaction(() async {
       if (toBacklog.isNotEmpty) {
-        await (db.update(db.games)..where((g) => g.id.isIn(toBacklog)))
-            .write(GamesCompanion(status: Value(GameStatus.backlog.name)));
+        // A game that is no longer complete must lose its completion date too,
+        // or the stats count it as neither backlog nor completed.
+        await (db.update(db.games)..where((g) => g.id.isIn(toBacklog))).write(
+            GamesCompanion(
+                status: Value(GameStatus.backlog.name),
+                completedAt: const Value(null)));
       }
       if (toPlaying.isNotEmpty) {
         await (db.update(db.games)..where((g) => g.id.isIn(toPlaying)))
@@ -225,7 +255,11 @@ class GamesDao extends DatabaseAccessor<AppDatabase> with _$GamesDaoMixin {
     await (db.update(db.games)..where((g) => g.id.equals(current.id))).write(
       GamesCompanion(
         status: Value(newStatus.name),
-        completedAt: needsStamp ? Value(DateTime.now()) : const Value.absent(),
+        completedAt: needsStamp
+            ? Value(DateTime.now())
+            : newStatus == GameStatus.backlog
+                ? const Value(null)
+                : const Value.absent(),
       ),
     );
   }

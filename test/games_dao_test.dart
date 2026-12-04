@@ -220,4 +220,76 @@ void main() {
       expect(manual.first.appId, -1);
     });
   });
+
+  group('games that must not be lost or double counted', () {
+    late AppDatabase db;
+    setUp(() => db = _openDb());
+    tearDown(() => db.close());
+
+    test('a game that drops back to backlog loses its completion date',
+        () async {
+      await _insertGame(db,
+          appId: 1,
+          steamId: 's1',
+          playtimeMinutes: 540,
+          essentialHours: 12,
+          status: 'completed',
+          completedAt: DateTime(2026, 1, 1));
+
+      await db.gamesDao.recalculateAllStatuses('s1');
+
+      final g = (await db.gamesDao.getAllGames('s1')).single;
+      expect(g.status, 'backlog');
+      expect(g.completedAt, isNull);
+    });
+
+    test('recalculateStatus clears the completion date the same way', () async {
+      await _insertGame(db,
+          appId: 1,
+          steamId: 's1',
+          playtimeMinutes: 540,
+          essentialHours: 12,
+          status: 'completed',
+          completedAt: DateTime(2026, 1, 1));
+      final game = (await db.gamesDao.getAllGames('s1')).single;
+
+      await db.gamesDao.recalculateStatus(game);
+
+      final g = (await db.gamesDao.getAllGames('s1')).single;
+      expect(g.status, 'backlog');
+      expect(g.completedAt, isNull);
+    });
+
+    test('a stale backlog row that still has a completion date is cleaned up',
+        () async {
+      await _insertGame(db,
+          appId: 1,
+          steamId: 's1',
+          playtimeMinutes: 60,
+          essentialHours: 12,
+          status: 'backlog',
+          completedAt: DateTime(2026, 1, 1));
+
+      await db.gamesDao.recalculateAllStatuses('s1');
+
+      expect((await db.gamesDao.getAllGames('s1')).single.completedAt, isNull);
+    });
+
+    test('two rows with one name do not break findByName', () async {
+      await _insertGame(db, appId: -3, steamId: 's1', name: 'Hades');
+      await _insertGame(db, appId: 1145360, steamId: 's1', name: 'Hades');
+
+      expect(await db.gamesDao.findByName('Hades', 's1'), isNotNull);
+    });
+
+    test('findManualByName never returns the Steam game of the same name',
+        () async {
+      await _insertGame(db, appId: 1145360, steamId: 's1', name: 'Hades');
+      expect(await db.gamesDao.findManualByName('Hades', 's1'), isNull);
+
+      await _insertGame(db, appId: -3, steamId: 's1', name: 'Hades');
+      final manual = await db.gamesDao.findManualByName('hades', 's1');
+      expect(manual?.appId, -3);
+    });
+  });
 }
