@@ -104,7 +104,11 @@ class PlayNextNotifier extends Notifier<PlayNextState> {
   Map<int, double> _weightCache = {};
 
   @override
-  PlayNextState build() => const PlayNextState();
+  PlayNextState build() {
+    // Picks belong to one account: start over when the signed-in id changes.
+    ref.watch(authProvider.select((a) => a.asData?.value.steamId));
+    return const PlayNextState();
+  }
 
   void setMethod(FindMethod method) {
     if (state.method == method) return;

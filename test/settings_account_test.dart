@@ -103,4 +103,14 @@ void main() {
     expect(copied, _steamId);
     expect(find.text('Steam ID copied'), findsOneWidget);
   });
+
+  testWidgets('a newer name replaces the saved one without a restart',
+      (tester) async {
+    await prefs.setString('steam_name_$_steamId', 'Old Name');
+    await open(tester, fetch: (_) async => 'New Name');
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('New Name'), findsOneWidget);
+    expect(find.text('Old Name'), findsNothing);
+  });
 }

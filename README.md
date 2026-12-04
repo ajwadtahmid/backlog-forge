@@ -235,6 +235,7 @@ cd backend/worker && npm test                    # Worker tests
 - **Fonts.** Space Grotesk, Inter and JetBrains Mono are bundled with the app (SIL Open Font License); nothing is downloaded from Google Fonts.
 - **No analytics or tracking.** The app contains no analytics, advertising or tracking SDKs.
 - **Local-only storage.** All game data, notes, ratings, and settings are stored on-device in SQLite.
+- **Device backups.** Your phone's own backup (Android Auto Backup, iCloud) may copy that local data, including the Steam ID the library is filed under. Sign Out keeps the library and that ID on the device; Settings → Clear All Data removes them. A JSON export also contains your Steam ID, so keep it to yourself.
 
 See the full [privacy policy](https://ajwadtahmid.github.io/privacy-policies/).
 
@@ -270,7 +271,7 @@ No. BacklogForge is an unofficial fan project. It uses the public Steam Web API 
 No. You can use guest mode and add games manually. A Steam account is only needed to import your library automatically.
 
 **Q: Is my data stored in the cloud?**
-No. All data — games, notes, ratings, settings — is stored locally in a SQLite database on your device. Your Steam ID is sent to the BacklogForge backend only to fetch your library from Steam and is not stored there. Game titles are sent straight from your device to HowLongToBeat to look up completion times.
+Not by the app. All data — games, notes, ratings, settings — is stored locally in a SQLite database on your device. Your Steam ID is sent to the BacklogForge backend only to fetch your library from Steam and is not stored there. Game titles are sent straight from your device to HowLongToBeat to look up completion times. If you have device backups turned on, your phone's backup may hold a copy of the local database.
 
 **Q: How does automatic completion detection work?**
 BacklogForge compares your Steam playtime against the HowLongToBeat estimate for your chosen play style (Essential, Extended, or Completionist). When your playtime meets or exceeds the target, the game is automatically marked as completed.

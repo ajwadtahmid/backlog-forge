@@ -107,14 +107,16 @@ void main() {
     expect(container.read(navigationPositionProvider), NavigationPosition.top);
   });
 
-  test('another user on the same device is left alone', () async {
+  test('another account on the same device is cleared too', () async {
     await seedUser();
     await db.settingsDao.seedIfAbsent(_other);
     await _addGame(db, _other, 99);
 
     await container.read(clearAllDataProvider)(_me);
 
-    expect(await db.gamesDao.getAllGames(_other), hasLength(1));
+    expect(await db.gamesDao.getAllGames(_other), isEmpty);
+    expect(await db.select(db.appSettings).get(), hasLength(1),
+        reason: 'only the signed-in user keeps a fresh settings row');
   });
 
   test('clearing an empty library still works and leaves a settings row',

@@ -15,13 +15,14 @@ class AppLogger with WidgetsBindingObserver {
   static final instance = AppLogger._();
 
   IOSink? _sink;
+  File? _file;
 
   static const int _kMaxLogBytes = 2 * 1024 * 1024; // 2 MB
 
   Future<void> init() async {
     try {
       final dir = await getApplicationSupportDirectory();
-      final file = File('${dir.path}/backlogforge.log');
+      final file = _file = File('${dir.path}/backlogforge.log');
       // Truncate the log if it has grown too large so it doesn't fill storage.
       if (await file.exists() && await file.length() > _kMaxLogBytes) {
         await file.writeAsBytes(const [], mode: FileMode.write);
@@ -30,6 +31,21 @@ class AppLogger with WidgetsBindingObserver {
       WidgetsBinding.instance.addObserver(this);
     } catch (_) {
       // Non-fatal — continue without file logging if the directory is unavailable.
+    }
+  }
+
+  /// Empties the log file. Part of Clear All Data: the log can hold game titles
+  /// and error text from earlier sessions.
+  Future<void> clear() async {
+    final file = _file;
+    if (file == null) return;
+    try {
+      await _sink?.flush();
+      await _sink?.close();
+      await file.writeAsBytes(const [], mode: FileMode.write);
+      _sink = file.openWrite(mode: FileMode.append);
+    } catch (_) {
+      // Non-fatal: leave logging as it was.
     }
   }
 

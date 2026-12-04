@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../services/app_logger.dart';
 import './database_provider.dart';
 
 /// Represents the user's authentication state: either signed out or signed in with a Steam ID.
@@ -36,9 +37,15 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   Future<AuthState> build() async {
     try {
       final steamId = await _secureStorage.read(key: _steamIdKey);
-      return steamId != null
-          ? AuthState.signedIn(steamId)
-          : const AuthState.signedOut();
+      if (steamId == null) return const AuthState.signedOut();
+      // The stored id can outlive the database (an iOS reinstall keeps
+      // Keychain items), so make sure this user has a settings row.
+      try {
+        await ref.read(databaseProvider).settingsDao.seedIfAbsent(steamId);
+      } catch (e) {
+        AppLogger.instance.warning('Could not seed settings on start-up: $e');
+      }
+      return AuthState.signedIn(steamId);
     } catch (e) {
       // Secure storage may fail during cipher migration on first launch.
       return const AuthState.signedOut();
@@ -46,35 +53,34 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   }
 
   /// Persists the Steam ID to secure storage, seeds settings for this user if
-  /// this is their first sign-in, then updates auth state.
+  /// this is their first sign-in, then updates auth state. A failure goes to
+  /// [signInErrorProvider]: the auth state itself must keep any session that
+  /// already exists, because the router treats an error state as signed out.
   Future<void> completeSignIn(String steamId) async {
     try {
       await _secureStorage.write(key: _steamIdKey, value: steamId);
       final db = ref.read(databaseProvider);
       await db.settingsDao.seedIfAbsent(steamId);
+      ref.read(signInErrorProvider.notifier).clear();
       state = AsyncValue.data(AuthState.signedIn(steamId));
     } catch (e) {
-      state = AsyncValue.error(Exception('Failed to sign in: $e'), StackTrace.current);
+      setError('Failed to sign in: $e');
     }
   }
 
-  /// Updates state with a validation error when the Steam redirect is invalid.
-  void failSignIn() {
-    state = AsyncValue.error(
-      Exception('Invalid Steam redirect — please try again.'),
-      StackTrace.current,
-    );
-  }
+  /// Reports that Steam's redirect did not check out.
+  void failSignIn() => setError('Invalid Steam redirect — please try again.');
 
-  /// Updates state with an error message for network or system failures.
-  void setError(String message) {
-    state = AsyncValue.error(Exception(message), StackTrace.current);
-  }
+  /// Reports a network or system failure during sign-in. Shown by the sign-in
+  /// screens; never changes who is signed in.
+  void setError(String message) =>
+      ref.read(signInErrorProvider.notifier).set(message);
 
   /// Clears the auth token only. User data stays in the DB so re-signing in
   /// is instant, and other users' data is unaffected.
   Future<void> signOut() async {
     await _secureStorage.delete(key: _steamIdKey);
+    ref.read(signInErrorProvider.notifier).clear();
     state = const AsyncValue.data(AuthState.signedOut());
   }
 }
@@ -83,3 +89,16 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 final authProvider = AsyncNotifierProvider<AuthNotifier, AuthState>(
   AuthNotifier.new,
 );
+
+/// The message from the last failed Steam sign-in, or null. Kept apart from
+/// [authProvider] so a failed attempt never signs a guest out.
+class SignInErrorNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String message) => state = message;
+  void clear() => state = null;
+}
+
+final signInErrorProvider =
+    NotifierProvider<SignInErrorNotifier, String?>(SignInErrorNotifier.new);

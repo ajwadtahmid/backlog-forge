@@ -15,9 +15,10 @@ String _cacheKey(String steamId) => 'steam_name_$steamId';
 /// offline and never fetched). Shown in Settings in place of "Steam Account".
 ///
 /// The last name seen is kept on the device, keyed by Steam ID, so Settings
-/// shows it at once and offline. It is refreshed in the background, and the new
-/// name appears the next time Settings loads.
-final steamNameProvider = FutureProvider<String?>((ref) async {
+/// shows it at once and offline. It is refreshed in the background and, when
+/// the name changed, the provider reloads. It is dropped when Settings closes,
+/// so a lookup that failed is tried again on the next visit.
+final steamNameProvider = FutureProvider.autoDispose<String?>((ref) async {
   final steamId = ref.watch(authProvider).asData?.value.steamId;
   if (steamId == null || steamId == AuthNotifier.guestSteamId) return null;
 
@@ -34,7 +35,12 @@ final steamNameProvider = FutureProvider<String?>((ref) async {
   }
 
   if (cached != null) {
-    unawaited(refresh().catchError((_) => null));
+    unawaited(refresh().then((name) {
+      // Show the fresh name now instead of after a restart.
+      if (name != null && name != cached && ref.mounted) {
+        ref.invalidateSelf();
+      }
+    }).catchError((_) {}));
     return cached;
   }
   return refresh();

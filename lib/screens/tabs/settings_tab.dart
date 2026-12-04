@@ -73,7 +73,7 @@ class SettingsTab extends ConsumerWidget {
                 );
               }
               final steamId = auth.steamId;
-              final name = ref.watch(steamNameProvider).asData?.value;
+              final name = ref.watch(steamNameProvider).value; // keeps the old name while reloading
               return Column(
                 children: [
                   ListTile(

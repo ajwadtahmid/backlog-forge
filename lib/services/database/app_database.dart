@@ -37,12 +37,12 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => schemaVersionNumber;
 
-  /// Deletes every game for [steamId] and puts that user's settings back to
-  /// their defaults. One transaction, so a failure leaves nothing half-cleared.
+  /// Deletes every game and every settings row, for every account on this
+  /// device (guest and Steam), then puts [steamId]'s settings back to their
+  /// defaults. One transaction, so a failure leaves nothing half-cleared.
   Future<void> clearAllUserData(String steamId) => transaction(() async {
-        await (delete(games)..where((g) => g.steamId.equals(steamId))).go();
-        await (delete(appSettings)..where((s) => s.steamId.equals(steamId)))
-            .go();
+        await delete(games).go();
+        await delete(appSettings).go();
         await settingsDao.seedIfAbsent(steamId);
       });
 

@@ -36,6 +36,7 @@ Future<String?> _verifySteamResponse(
         'Steam response did not verify (has_claimed_id='
         '${redirect.queryParameters.containsKey('openid.claimed_id')})',
       );
+      ref.read(authProvider.notifier).failSignIn();
     }
     return steamId;
   } catch (e, st) {
@@ -56,7 +57,8 @@ Future<String?> _runAuthSessionFlow(WidgetRef ref, SteamAuthService svc) async {
       callbackUrlScheme: SteamAuthService.callbackScheme,
     );
   } on PlatformException catch (e, st) {
-    // Dismissing the sheet is a deliberate back-out, not a failure.
+    // Dismissing the sheet is a deliberate back-out, not a failure: no id and
+    // no error message.
     if (e.code == 'CANCELED') return null;
     _fail(ref, 'auth session', 'Could not open the Steam sign-in page.', e, st);
     return null;
@@ -89,16 +91,22 @@ Future<String?> _runLoopbackFlow(WidgetRef ref, SteamAuthService svc) async {
   try {
     redirect = await svc.awaitRedirect().timeout(const Duration(minutes: 2));
   } on TimeoutException {
+    await svc.dispose();
     ref.read(authProvider.notifier).setError('Sign-in timed out — please try again.');
     return null;
   } catch (e, st) {
+    await svc.dispose();
     _fail(ref, 'awaiting redirect', 'Sign-in did not complete. Please try again.', e, st);
     return null;
   }
   return _verifySteamResponse(ref, svc, redirect);
 }
 
+/// Returns the verified Steam id, or null when sign-in did not finish. On a
+/// failure the reason is in [signInErrorProvider]; when the user simply backed
+/// out, there is no message.
 Future<String?> _runSteamSignIn(WidgetRef ref) {
+  ref.read(signInErrorProvider.notifier).clear();
   final svc = SteamAuthService();
   return _isMobile ? _runAuthSessionFlow(ref, svc) : _runLoopbackFlow(ref, svc);
 }
@@ -116,15 +124,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     setState(() => _busy = true);
     try {
       final steamId = await _runSteamSignIn(ref);
-      if (steamId == null) {
-        // _runSteamAuthFlow already called setError() with a specific message
-        // in all error branches. Only fall back to the generic message when
-        // no error was set (e.g. the user closed the browser tab silently).
-        if (ref.read(authProvider) is! AsyncError) {
-          ref.read(authProvider.notifier).failSignIn();
-        }
-        return;
-      }
+      // A failure has already set its message; a cancel shows nothing.
+      if (steamId == null) return;
       await ref.read(authProvider.notifier).completeSignIn(steamId);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -135,10 +136,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final auth = ref.watch(authProvider);
-    final errorMsg = auth.whenOrNull(
-      error: (e, _) => e.toString().replaceFirst('Exception: ', ''),
-    );
+    final errorMsg = ref.watch(signInErrorProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -269,7 +267,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           ),
                           TextButton(
                             onPressed: () =>
-                                ref.read(authProvider.notifier).failSignIn(),
+                                ref.read(signInErrorProvider.notifier).clear(),
                             child: const Text('Dismiss'),
                           ),
                         ],
@@ -346,11 +344,16 @@ class _SignInSheetState extends ConsumerState<SignInSheet> {
     try {
       final steamId = await _runSteamSignIn(ref);
       if (steamId == null) {
-        if (mounted) Navigator.pop(context);
+        // A cancel closes the sheet; a failure keeps it open with the reason.
+        if (mounted && ref.read(signInErrorProvider) == null) {
+          Navigator.pop(context);
+        }
         return;
       }
       await ref.read(authProvider.notifier).completeSignIn(steamId);
-      if (mounted) Navigator.pop(context);
+      if (mounted && ref.read(signInErrorProvider) == null) {
+        Navigator.pop(context);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -359,6 +362,7 @@ class _SignInSheetState extends ConsumerState<SignInSheet> {
   @override
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
+    final error = ref.watch(signInErrorProvider);
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
       child: Column(
@@ -377,6 +381,24 @@ class _SignInSheetState extends ConsumerState<SignInSheet> {
             style: tt.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
+          const SizedBox(height: 8),
+          Text(
+            'Games you added as a guest are kept separately. They are not '
+            'merged into your Steam library, and they come back if you sign '
+            'out and continue as a guest.',
+            textAlign: TextAlign.center,
+            style: tt.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+          if (error != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              error,
+              textAlign: TextAlign.center,
+              style: tt.bodySmall
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
           const SizedBox(height: 24),
           FilledButton.icon(
             onPressed: _busy ? null : _startSignIn,

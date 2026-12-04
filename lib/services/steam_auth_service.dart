@@ -63,6 +63,15 @@ class SteamAuthService {
     );
   }
 
+  /// Stops the loopback server, if one is still bound. Called when a sign-in
+  /// is abandoned (timeout, error), since the pending [awaitRedirect] would
+  /// otherwise keep the port open.
+  Future<void> dispose() async {
+    final server = _server;
+    _server = null;
+    await server?.close(force: true);
+  }
+
   /// Waits for Steam's redirect on the server started by [buildLoginUrl].
   /// Skips any browser prefetch / favicon requests until the real /auth arrives.
   Future<Uri> awaitRedirect() async {
