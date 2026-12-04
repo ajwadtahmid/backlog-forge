@@ -12,6 +12,7 @@ import 'theme.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLogger.instance.init();
+  AppLogger.instance.installErrorHandlers();
   LicenseRegistry.addLicense(_fontLicenses);
   final prefs = await SharedPreferences.getInstance();
   runApp(

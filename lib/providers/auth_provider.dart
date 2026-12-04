@@ -48,6 +48,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       return AuthState.signedIn(steamId);
     } catch (e) {
       // Secure storage may fail during cipher migration on first launch.
+      AppLogger.instance.warning('Could not read the saved sign-in: $e');
       return const AuthState.signedOut();
     }
   }

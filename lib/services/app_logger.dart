@@ -19,9 +19,10 @@ class AppLogger with WidgetsBindingObserver {
 
   static const int _kMaxLogBytes = 2 * 1024 * 1024; // 2 MB
 
-  Future<void> init() async {
+  /// [directory] is for tests; the app uses its support directory.
+  Future<void> init({Directory? directory}) async {
     try {
-      final dir = await getApplicationSupportDirectory();
+      final dir = directory ?? await getApplicationSupportDirectory();
       final file = _file = File('${dir.path}/backlogforge.log');
       // Truncate the log if it has grown too large so it doesn't fill storage.
       if (await file.exists() && await file.length() > _kMaxLogBytes) {
@@ -32,6 +33,27 @@ class AppLogger with WidgetsBindingObserver {
     } catch (_) {
       // Non-fatal — continue without file logging if the directory is unavailable.
     }
+  }
+
+  /// Sends uncaught errors to the log file (and on to whatever handled them
+  /// before), so a crash leaves a trace for the user to share. Without this only
+  /// errors the code chose to catch were ever written down.
+  void installErrorHandlers() {
+    final previousFlutter = FlutterError.onError;
+    FlutterError.onError = (details) {
+      error('Uncaught Flutter error: ${details.exceptionAsString()}',
+          details.exception, details.stack);
+      _flush().ignore();
+      previousFlutter?.call(details);
+    };
+    final previousPlatform = PlatformDispatcher.instance.onError;
+    PlatformDispatcher.instance.onError = (e, st) {
+      error('Uncaught error', e, st);
+      _flush().ignore();
+      // Not handled here: let the default handling (or the previous handler)
+      // carry on as it would have.
+      return previousPlatform?.call(e, st) ?? false;
+    };
   }
 
   /// Empties the log file. Part of Clear All Data: the log can hold game titles
@@ -57,7 +79,32 @@ class AppLogger with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _flush() => _sink?.flush() ?? Future.value();
+  Future<void>? _flushing;
+  final _pending = <String>[];
+
+  /// Flushes the file sink. A flush binds the sink until it finishes and a write
+  /// meanwhile would throw, so only one runs at a time and lines written in the
+  /// meantime wait in [_pending] and go out as soon as it completes.
+  Future<void> _flush() {
+    final sink = _sink;
+    if (sink == null) return Future.value();
+    return _flushing ??= sink.flush().whenComplete(() {
+      _flushing = null;
+      for (final line in _pending) {
+        _append(line);
+      }
+      _pending.clear();
+    });
+  }
+
+  void _append(String line) {
+    try {
+      _sink?.writeln(line);
+    } catch (_) {
+      // Closed or otherwise unusable. A log line is never worth failing the
+      // caller, least of all an error handler.
+    }
+  }
 
   void _write(String level, String message, [Object? error, StackTrace? stackTrace]) {
     final now = DateTime.now().toIso8601String();
@@ -66,7 +113,11 @@ class AppLogger with WidgetsBindingObserver {
     if (stackTrace != null) buf.write('\n$stackTrace');
     final line = buf.toString();
     if (kDebugMode) debugPrint(line);
-    _sink?.writeln(line);
+    if (_flushing != null) {
+      _pending.add(line);
+    } else {
+      _append(line);
+    }
   }
 
   void warning(String message, [Object? error]) => _write('WARN', message, error);
