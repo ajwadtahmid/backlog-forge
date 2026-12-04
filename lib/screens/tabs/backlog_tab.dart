@@ -39,7 +39,7 @@ class _BacklogTabState extends ConsumerState<BacklogTab>
   Future<void> _bulkComplete(List<Game> filtered) async {
     final selected =
         filtered.where((g) => selectedIds.contains(g.id)).toList();
-    if (!await confirmBulk(selected.length, 'Mark as complete')) return;
+    if (!await confirmBulk(selected.length, 'Mark {n} as complete?', confirmLabel: 'Mark complete')) return;
     await ref.read(gameActionsProvider).bulkMarkCompleted(selected);
     if (mounted) {
       cancelSelection();
@@ -50,7 +50,7 @@ class _BacklogTabState extends ConsumerState<BacklogTab>
   Future<void> _bulkMarkPlaying(List<Game> filtered) async {
     final selected =
         filtered.where((g) => selectedIds.contains(g.id)).toList();
-    if (!await confirmBulk(selected.length, 'Mark as playing')) return;
+    if (!await confirmBulk(selected.length, 'Mark {n} as playing?', confirmLabel: 'Mark playing')) return;
     await ref.read(gameActionsProvider).bulkMarkPlaying(selected);
     if (mounted) {
       cancelSelection();
@@ -66,7 +66,7 @@ class _BacklogTabState extends ConsumerState<BacklogTab>
       showSnack('No playing games selected');
       return;
     }
-    if (!await confirmBulk(selected.length, 'Remove from playing')) return;
+    if (!await confirmBulk(selected.length, 'Stop playing {n}?', confirmLabel: 'Stop playing')) return;
     await ref.read(gameActionsProvider).bulkMoveToBacklog(selected);
     if (mounted) {
       cancelSelection();
@@ -125,7 +125,7 @@ class _BacklogTabState extends ConsumerState<BacklogTab>
         spacing: 6,
         runSpacing: 6,
         children: [
-          _extraChip('Rated', ExtraFilter.rated, current),
+          _extraChip('Has rating', ExtraFilter.rated, current),
           _extraChip('Has notes', ExtraFilter.withNotes, current),
         ],
       ),
@@ -154,8 +154,23 @@ class _BacklogTabState extends ConsumerState<BacklogTab>
     final isGuest = ref.watch(authProvider).asData?.value.steamId ==
         AuthNotifier.guestSteamId;
 
+    // A hidden filter can empty the list, so the tile title and the empty
+    // state say when one is on.
+    final activeFilters = (filter != LengthFilter.any ? 1 : 0) +
+        (extraFilter != ExtraFilter.any ? 1 : 0) +
+        (sortMode == SortMode.neglected ? 1 : 0);
+
     return buildGameListBody(
       gamesFuture: gamesFuture,
+      activeFilters: activeFilters,
+      onRetry: () => ref.invalidate(backlogSortedProvider),
+      onClearFilters: () {
+        ref.read(backlogFilterProvider.notifier).set(LengthFilter.any);
+        ref.read(backlogExtraFilterProvider.notifier).set(ExtraFilter.any);
+        if (sortMode == SortMode.neglected) {
+          ref.read(backlogSortModeProvider.notifier).set(SortMode.alphabetical);
+        }
+      },
       searchHint: 'Search backlog…',
       // A guest can't sync, so don't tell them to.
       emptyText: isGuest
@@ -167,12 +182,17 @@ class _BacklogTabState extends ConsumerState<BacklogTab>
         children: [
           ExpansionTile(
             initiallyExpanded: false,
-            title: const Text('Sort & Filter', style: TextStyle(fontSize: 14)),
+            title: Text(
+                activeFilters > 0 ? 'Sort & Filter ($activeFilters on)' : 'Sort & Filter',
+                style: const TextStyle(fontSize: 14)),
             tilePadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
             childrenPadding: EdgeInsets.zero,
             children: [
+              const FilterGroupHeading('Sort by'),
               _buildSortChips(sortMode),
+              const FilterGroupHeading('Length'),
               _buildFilterChips(filter),
+              const FilterGroupHeading('Show only'),
               _buildExtraFilterChips(extraFilter),
             ],
           ),
@@ -202,8 +222,8 @@ class _BacklogTabState extends ConsumerState<BacklogTab>
           ),
           BulkAction(
             icon: Icons.undo,
-            label: 'Remove from playing',
-            shortLabel: 'Not playing',
+            label: 'Stop playing',
+            shortLabel: 'Stop',
             onPressed: () => guarded(() => _bulkMarkNotPlaying(filtered)),
           ),
         ],

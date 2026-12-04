@@ -12,6 +12,7 @@ class HltbSearchBody extends StatelessWidget {
     required this.query,
     required this.trailingBuilder,
     this.showNoDataLabel = false,
+    this.onRetry,
   });
 
   final SearchState searchState;
@@ -22,6 +23,9 @@ class HltbSearchBody extends StatelessWidget {
   final Widget Function(GameSearchResult result) trailingBuilder;
   final bool showNoDataLabel;
 
+  /// Shown as a Retry button under an error message.
+  final VoidCallback? onRetry;
+
   @override
   Widget build(BuildContext context) {
     if (searchState.isLoading) {
@@ -29,7 +33,16 @@ class HltbSearchBody extends StatelessWidget {
     }
     if (searchState.errorMessage != null) {
       return Center(
-        child: Text(searchState.errorMessage!, textAlign: TextAlign.center),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(searchState.errorMessage!, textAlign: TextAlign.center),
+            if (onRetry != null) ...[
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+            ],
+          ],
+        ),
       );
     }
     if (searchState.results.isEmpty) {

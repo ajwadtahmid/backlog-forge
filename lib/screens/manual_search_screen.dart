@@ -173,8 +173,8 @@ class _ManualSearchScreenState extends ConsumerState<ManualSearchScreen> {
     final shouldRemove = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Remove Game'),
-        content: Text('Remove "$gameName" from your backlog?'),
+        title: const Text('Delete from library?'),
+        content: Text('Delete "$gameName" from your library?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -182,7 +182,7 @@ class _ManualSearchScreenState extends ConsumerState<ManualSearchScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove'),
+            child: const Text('Delete'),
           ),
         ],
       ),
@@ -203,7 +203,7 @@ class _ManualSearchScreenState extends ConsumerState<ManualSearchScreen> {
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Removed "$gameName" from backlog')),
+            SnackBar(content: Text('Deleted "$gameName" from your library')),
           );
           // A Steam game of the same name may remain, so re-read the library.
           await _loadAddedGames();
@@ -212,7 +212,7 @@ class _ManualSearchScreenState extends ConsumerState<ManualSearchScreen> {
         AppLogger.instance.error('Failed to remove game "$gameName"', e, st);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Failed to remove game. Please try again.')),
+            const SnackBar(content: Text('Could not delete the game. Please try again.')),
           );
         }
       }
@@ -234,10 +234,12 @@ class _ManualSearchScreenState extends ConsumerState<ManualSearchScreen> {
             child: TextField(
               controller: _searchController,
               onChanged: _onSearchChanged,
+              maxLength: AppConstants.kMaxQueryLength,
               autofocus: true,
               decoration: InputDecoration(
                 hintText: 'Search HowLongToBeat...',
                 prefixIcon: const Icon(Icons.search),
+                counterText: '',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               ),
             ),
@@ -246,6 +248,9 @@ class _ManualSearchScreenState extends ConsumerState<ManualSearchScreen> {
             child: HltbSearchBody(
               searchState: searchState,
               query: _searchController.text,
+              onRetry: () => unawaited(ref
+                  .read(searchProvider.notifier)
+                  .search(_searchController.text)),
               trailingBuilder: (result) {
                 final isAdded = _addedGames.contains(HltbNames.normalise(result.name));
                 if (_addingGameName == result.name) {
@@ -258,11 +263,19 @@ class _ManualSearchScreenState extends ConsumerState<ManualSearchScreen> {
                   return Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.check, color: Colors.grey),
+                      Semantics(
+                        label: 'In your library',
+                        child: Icon(Icons.check,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant),
+                      ),
                       // Only games added here can be removed here.
                       if (_manualGames.contains(HltbNames.normalise(result.name)))
                         IconButton(
-                          icon: const Icon(Icons.close, color: Colors.grey),
+                          icon: Icon(Icons.close,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant),
+                          tooltip: 'Delete from library',
                           onPressed: () => _showRemoveConfirmation(result.name),
                         ),
                     ],
@@ -270,6 +283,7 @@ class _ManualSearchScreenState extends ConsumerState<ManualSearchScreen> {
                 }
                 return IconButton(
                   icon: const Icon(Icons.add),
+                  tooltip: 'Add to backlog',
                   onPressed: () => _addGameToBacklog(
                         result.name,
                         result.essentialHours,

@@ -28,7 +28,7 @@ class _CompletedTabState extends ConsumerState<CompletedTab>
   Future<void> _bulkMoveToBacklog(List<Game> filtered) async {
     final selected =
         filtered.where((g) => selectedIds.contains(g.id)).toList();
-    if (!await confirmBulk(selected.length, 'Move to backlog')) return;
+    if (!await confirmBulk(selected.length, 'Move {n} to the backlog?', confirmLabel: 'Move to backlog')) return;
     await ref.read(gameActionsProvider).bulkMoveToBacklog(selected);
     if (mounted) {
       cancelSelection();
@@ -39,7 +39,7 @@ class _CompletedTabState extends ConsumerState<CompletedTab>
   Future<void> _bulkMarkPlaying(List<Game> filtered) async {
     final selected =
         filtered.where((g) => selectedIds.contains(g.id)).toList();
-    if (!await confirmBulk(selected.length, 'Mark as playing')) return;
+    if (!await confirmBulk(selected.length, 'Mark {n} as playing?', confirmLabel: 'Mark playing')) return;
     await ref
         .read(gameActionsProvider)
         .bulkMarkPlaying(selected, preserveCompletedAt: true);
@@ -57,7 +57,7 @@ class _CompletedTabState extends ConsumerState<CompletedTab>
       showSnack('No playing games selected');
       return;
     }
-    if (!await confirmBulk(selected.length, 'Remove from playing')) return;
+    if (!await confirmBulk(selected.length, 'Stop replaying {n}?', confirmLabel: 'Stop replaying')) return;
     await ref.read(gameActionsProvider).bulkStopReplaying(selected);
     if (mounted) {
       cancelSelection();
@@ -94,7 +94,7 @@ class _CompletedTabState extends ConsumerState<CompletedTab>
         spacing: 6,
         runSpacing: 6,
         children: [
-          _extraChip('Rated', ExtraFilter.rated, current),
+          _extraChip('Has rating', ExtraFilter.rated, current),
           _extraChip('Has notes', ExtraFilter.withNotes, current),
         ],
       ),
@@ -120,8 +120,14 @@ class _CompletedTabState extends ConsumerState<CompletedTab>
     final extraFilter = ref.watch(completedExtraFilterProvider);
     final gamesFuture = ref.watch(completedSortedProvider);
 
+    final activeFilters = extraFilter != ExtraFilter.any ? 1 : 0;
+
     return buildGameListBody(
       gamesFuture: gamesFuture,
+      activeFilters: activeFilters,
+      onRetry: () => ref.invalidate(completedSortedProvider),
+      onClearFilters: () =>
+          ref.read(completedExtraFilterProvider.notifier).set(ExtraFilter.any),
       searchHint: 'Search completed…',
       emptyText: 'No games completed yet',
       emptyIcon: Icons.emoji_events_outlined,
@@ -131,11 +137,15 @@ class _CompletedTabState extends ConsumerState<CompletedTab>
         children: [
           ExpansionTile(
             initiallyExpanded: false,
-            title: const Text('Sort & Filter', style: TextStyle(fontSize: 14)),
+            title: Text(
+                activeFilters > 0 ? 'Sort & Filter ($activeFilters on)' : 'Sort & Filter',
+                style: const TextStyle(fontSize: 14)),
             tilePadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
             childrenPadding: EdgeInsets.zero,
             children: [
+              const FilterGroupHeading('Sort by'),
               _buildSortChips(sortMode),
+              const FilterGroupHeading('Show only'),
               _buildExtraFilterChips(extraFilter),
             ],
           ),
@@ -153,7 +163,7 @@ class _CompletedTabState extends ConsumerState<CompletedTab>
           ),
           BulkAction(
             icon: Icons.replay_outlined,
-            label: 'Mark as playing',
+            label: 'Mark playing',
             shortLabel: 'Replaying',
             onPressed: () => guarded(() => _bulkMarkPlaying(filtered)),
           ),

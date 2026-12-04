@@ -45,6 +45,18 @@ class GameActions {
     );
   }
 
+  /// Puts a game's status fields back exactly as they were in [before]
+  /// (the Undo of a status change).
+  Future<void> restoreStatus(Game before) async {
+    await (db.update(db.games)..where((tbl) => tbl.id.equals(before.id))).write(
+      GamesCompanion(
+        status: Value(before.status),
+        manualOverride: Value(before.manualOverride),
+        completedAt: Value(before.completedAt),
+      ),
+    );
+  }
+
   /// Updates the play-style preference for [g], which determines which HLTB
   /// estimate drives the progress bar (essential / extended / completionist).
   Future<void> setPlayStyle(Game g, PlayStyle style) async {

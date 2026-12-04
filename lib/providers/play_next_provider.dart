@@ -402,3 +402,21 @@ class PlayNextNotifier extends Notifier<PlayNextState> {
 final playNextProvider = NotifierProvider<PlayNextNotifier, PlayNextState>(
   PlayNextNotifier.new,
 );
+
+/// The current rows of every game, by id. Picks are a snapshot taken when the
+/// user pressed the button; this keeps what is shown in step with later syncs,
+/// status changes and edits.
+final playNextLiveGamesProvider = StreamProvider<Map<int, Game>>((ref) {
+  final steamId = ref.watch(authProvider).asData?.value.steamId;
+  if (steamId == null) return const Stream.empty();
+  return ref
+      .watch(databaseProvider)
+      .gamesDao
+      .watchAllGames(steamId)
+      .map((rows) => {for (final g in rows) g.id: g});
+});
+
+/// A game still counts as backlog when it is waiting or being played for the
+/// first time (the same rule as the Backlog tab).
+bool isInBacklog(Game g) =>
+    g.status == 'backlog' || (g.status == 'playing' && g.completedAt == null);

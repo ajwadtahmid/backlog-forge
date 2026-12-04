@@ -1,5 +1,6 @@
 import '../../services/app_logger.dart';
 import '../../util/text_scale.dart';
+import '../../widgets/error_retry.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -90,7 +91,7 @@ mixin GameListTabMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete game?'),
+        title: const Text('Delete from library?'),
         content: Text('Remove "${game.name}" from your library?'),
         actions: [
           TextButton(
@@ -131,13 +132,16 @@ mixin GameListTabMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           Expanded(
             child: Text(
               'Swipe a row left to change its status',
-              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: cs.onSurfaceVariant),
             ),
           ),
           IconButton(
-            icon: Icon(Icons.close, size: 14, color: cs.onSurfaceVariant),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 24, minHeight: 20),
+            icon: Icon(Icons.close, size: 16, color: cs.onSurfaceVariant),
+            tooltip: 'Dismiss',
+            visualDensity: VisualDensity.compact,
             onPressed: () => setState(() => _swipeHintDismissed = true),
           ),
         ],
@@ -148,19 +152,20 @@ mixin GameListTabMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   /// Shows a confirmation dialog before bulk actions on 2 or more games.
   /// Returns true immediately for single-game selections (no dialog needed).
-  Future<bool> confirmBulk(int count, String actionLabel) async {
+  Future<bool> confirmBulk(int count, String actionLabel,
+      {String confirmLabel = 'Confirm'}) async {
     if (count < 2) return true;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        content: Text('$actionLabel $count game${count == 1 ? '' : 's'}?'),
+        content: Text(actionLabel.replaceAll('{n}', '$count games')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancel')),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Confirm')),
+              child: Text(confirmLabel)),
         ],
       ),
     );
@@ -182,28 +187,28 @@ mixin GameListTabMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (isPlaying && isInCompletedTab) {
       primaryStatusItem = const PopupMenuItem(
         value: _GameAction.unmarkPlaying,
-        child: _ContextMenuItem(icon: Icons.check_circle_outline, label: 'Mark Completed'),
+        child: _ContextMenuItem(icon: Icons.check_circle_outline, label: 'Mark complete'),
       );
     } else if (isPlaying) {
       primaryStatusItem = const PopupMenuItem(
         value: _GameAction.unmarkPlaying,
-        child: _ContextMenuItem(icon: Icons.inbox_outlined, label: 'Move to Backlog'),
+        child: _ContextMenuItem(icon: Icons.inbox_outlined, label: 'Move to backlog'),
       );
     } else {
       primaryStatusItem = const PopupMenuItem(
         value: _GameAction.markPlaying,
-        child: _ContextMenuItem(icon: Icons.play_arrow_outlined, label: 'Mark as Playing'),
+        child: _ContextMenuItem(icon: Icons.play_arrow_outlined, label: 'Mark playing'),
       );
     }
 
     final secondaryStatusItem = isInCompletedTab
         ? const PopupMenuItem(
             value: _GameAction.moveBacklog,
-            child: _ContextMenuItem(icon: Icons.inbox_outlined, label: 'Move to Backlog'),
+            child: _ContextMenuItem(icon: Icons.inbox_outlined, label: 'Move to backlog'),
           )
         : const PopupMenuItem(
             value: _GameAction.markDone,
-            child: _ContextMenuItem(icon: Icons.check_outlined, label: 'Mark as Done'),
+            child: _ContextMenuItem(icon: Icons.check_outlined, label: 'Mark complete'),
           );
 
     final size = MediaQuery.of(context).size;
@@ -262,7 +267,7 @@ mixin GameListTabMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         final confirm = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Delete game?'),
+            title: const Text('Delete from library?'),
             content: Text('Remove "${game.name}" from your library?'),
             actions: [
               TextButton(
@@ -297,6 +302,9 @@ mixin GameListTabMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     Widget? floatingActionButton,
     Widget? extraControls,
     IconData emptyIcon = Icons.inbox_outlined,
+    int activeFilters = 0,
+    VoidCallback? onClearFilters,
+    VoidCallback? onRetry,
   }) {
     final headerChildren = <Widget>[
         if (!selectionMode) ...[
@@ -340,7 +348,10 @@ mixin GameListTabMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     ];
     final listBody = gamesFuture.when(
             loading: () => const GameListSkeleton(),
-            error: (e, _) => Center(child: Text('Error: $e')),
+            error: (_, _) => ErrorRetry(
+              message: 'Could not load your games.',
+              onRetry: onRetry,
+            ),
             data: (games) {
               final matcher = GameNameMatcher(query);
               final filtered = query.isEmpty || selectionMode
@@ -371,13 +382,24 @@ mixin GameListTabMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 32),
                                   child: Text(
-                                    query.isEmpty
-                                        ? emptyText
-                                        : 'No results for "$query"',
+                                    query.isNotEmpty
+                                        ? 'No results for "$query"'
+                                        : activeFilters > 0
+                                            ? 'No games match these filters'
+                                            : emptyText,
                                     style: TextStyle(color: cs.onSurfaceVariant),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),
+                                if (query.isEmpty &&
+                                    activeFilters > 0 &&
+                                    onClearFilters != null) ...[
+                                  const SizedBox(height: 12),
+                                  FilledButton.tonal(
+                                    onPressed: onClearFilters,
+                                    child: const Text('Clear filters'),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -656,4 +678,24 @@ class BulkActionBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A small caption above a group of filter chips.
+class FilterGroupHeading extends StatelessWidget {
+  const FilterGroupHeading(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
+        ),
+      );
 }

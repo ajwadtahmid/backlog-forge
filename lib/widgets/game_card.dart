@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -46,25 +47,45 @@ class _GameCardState extends ConsumerState<GameCard> {
   Future<void> _setStatus(GameStatus next, {bool preserveCompletedAt = false}) async {
     try {
       unawaited(HapticFeedback.lightImpact());
+      final before = game;
       await ref.read(gameActionsProvider).setStatus(
         game, next, preserveCompletedAt: preserveCompletedAt,
       );
+      if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            content: Text('${game.name}: ${_statusPhrase(next)}'),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () =>
+                  unawaited(ref.read(gameActionsProvider).restoreStatus(before)),
+            ),
+          ));
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update status: $e')),
+          const SnackBar(content: Text('Could not update the status. Please try again.')),
         );
       }
     }
   }
+
+  static String _statusPhrase(GameStatus s) => switch (s) {
+        GameStatus.completed => 'moved to Completed',
+        GameStatus.playing => 'marked as playing',
+        GameStatus.backlog => 'moved to the backlog',
+      };
 
   Future<void> _confirmDelete() async {
     final cs = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete game?'),
-        content: Text('Remove "${game.name}" from your library?'),
+        title: const Text('Delete from library?'),
+        content: Text('Delete "${game.name}" from your library?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -83,7 +104,7 @@ class _GameCardState extends ConsumerState<GameCard> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to delete: $e')),
+            const SnackBar(content: Text('Could not delete the game. Please try again.')),
           );
         }
       }
@@ -131,7 +152,7 @@ class _GameCardState extends ConsumerState<GameCard> {
               backgroundColor: cs.secondaryContainer,
               foregroundColor: cs.onSecondaryContainer,
               icon: Icons.check_circle_outline,
-              label: 'Unmark',
+              label: 'Stop playing',
             )
           else if (isPlaying)
             SlidableAction(
@@ -139,7 +160,7 @@ class _GameCardState extends ConsumerState<GameCard> {
               backgroundColor: cs.surfaceContainerHigh,
               foregroundColor: cs.onSurface,
               icon: Icons.inbox_outlined,
-              label: 'Unmark',
+              label: 'Stop playing',
             )
           else
             SlidableAction(
@@ -167,7 +188,7 @@ class _GameCardState extends ConsumerState<GameCard> {
               backgroundColor: kColorPlaying,
               foregroundColor: const Color(0xFF06281A),
               icon: Icons.check_outlined,
-              label: 'Done',
+              label: 'Complete',
             ),
         ],
       ),
@@ -176,6 +197,24 @@ class _GameCardState extends ConsumerState<GameCard> {
           child: Semantics(
             label: '${game.name}. ${_playtimeSemanticsLabel(hoursPlayed, target)}.'
                 '${isPlaying ? ' Currently playing.' : ''}',
+            // The swipe panes have no screen-reader equivalent of their own.
+            customSemanticsActions: {
+              if (!isPlaying)
+                const CustomSemanticsAction(label: 'Mark playing'): () => _setStatus(
+                    GameStatus.playing,
+                    preserveCompletedAt: isInCompletedTab),
+              if (isPlaying)
+                const CustomSemanticsAction(label: 'Stop playing'): () =>
+                    _setStatus(isInCompletedTab
+                        ? GameStatus.completed
+                        : GameStatus.backlog),
+              if (isInCompletedTab)
+                const CustomSemanticsAction(label: 'Move to backlog'): () =>
+                    _setStatus(GameStatus.backlog)
+              else
+                const CustomSemanticsAction(label: 'Mark complete'): () =>
+                    _setStatus(GameStatus.completed),
+            },
             child: Container(
               color: isPlaying ? kColorPlayingBg : Colors.transparent,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

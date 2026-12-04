@@ -52,7 +52,7 @@ class SettingsTab extends ConsumerWidget {
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: authAsync.when(
             loading: () => const ListTile(title: Text('Loading…')),
-            error: (e, _) => ListTile(title: Text('Error: $e')),
+            error: (_, _) => const ListTile(title: Text('Could not load this setting')),
             data: (auth) {
               final isGuest = auth.steamId == AuthNotifier.guestSteamId;
               if (isGuest) {
@@ -84,8 +84,7 @@ class SettingsTab extends ConsumerWidget {
                     ),
                     subtitle: const Text('Signed in with Steam'),
                     trailing: TextButton(
-                      onPressed: () =>
-                          ref.read(authProvider.notifier).signOut(),
+                      onPressed: () => _confirmSignOut(context, ref),
                       style: TextButton.styleFrom(
                         foregroundColor: Theme.of(context).colorScheme.error,
                       ),
@@ -151,7 +150,7 @@ class SettingsTab extends ConsumerWidget {
               // Completion threshold
               settingsAsync.when(
                 loading: () => const ListTile(title: Text('Loading…')),
-                error: (e, _) => ListTile(title: Text('Error: $e')),
+                error: (_, _) => const ListTile(title: Text('Could not load this setting')),
                 data: (settings) {
                   final threshold =
                       settings?.completionThreshold ?? 'essential';
@@ -476,13 +475,34 @@ class SettingsTab extends ConsumerWidget {
           SnackBar(content: Text('Invalid backup file: ${e.message}')),
         );
       }
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.warning('Import failed: $e\n$st');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Import failed: $e')),
+          const SnackBar(content: Text('Could not import the file')),
         );
       }
     }
+  }
+
+  Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text(
+            'Your library stays on this device. Sign in again to pick it up.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Sign Out')),
+        ],
+      ),
+    );
+    if (ok == true) await ref.read(authProvider.notifier).signOut();
   }
 
   Future<void> _showClearDataConfirmation(BuildContext context, WidgetRef ref) async {
@@ -527,7 +547,7 @@ class SettingsTab extends ConsumerWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to clear data: $e')),
+          const SnackBar(content: Text('Could not clear the data')),
         );
       }
     }

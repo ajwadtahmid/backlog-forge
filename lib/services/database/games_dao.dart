@@ -49,6 +49,10 @@ class GamesDao extends DatabaseAccessor<AppDatabase> with _$GamesDaoMixin {
   Future<List<Game>> getAllGames(String steamId) =>
       (select(games)..where((g) => g.steamId.equals(steamId))).get();
 
+  /// Every game for a user, re-emitted whenever the table changes.
+  Stream<List<Game>> watchAllGames(String steamId) =>
+      (select(games)..where((g) => g.steamId.equals(steamId))).watch();
+
   /// Backlog filter: active games (backlog or playing-without-completedAt).
   Expression<bool> _backlogFilter($GamesTable g, String steamId) =>
       g.steamId.equals(steamId) &

@@ -113,7 +113,17 @@ class CompletionGradeCard extends StatelessWidget {
     return kColorGradeD;
   }
 
-  Color _color(ColorScheme cs) => gradeColor(grade, cs);
+  /// The grade letter's own colour: the accent colours are tuned for the dark
+  /// theme, so on a light surface the letter uses a darker shade of the same
+  /// hue to stay readable.
+  static Color gradeTextColor(String grade, ColorScheme cs) {
+    final c = gradeColor(grade, cs);
+    return cs.brightness == Brightness.light
+        ? Color.lerp(c, const Color(0xFF000000), 0.5)!
+        : c;
+  }
+
+  Color _color(ColorScheme cs) => gradeTextColor(grade, cs);
 
   @override
   Widget build(BuildContext context) {

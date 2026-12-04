@@ -47,7 +47,13 @@ class SearchNotifier extends Notifier<SearchState> {
       state = SearchState();
       return;
     }
-    if (trimmed.length > AppConstants.kMaxQueryLength) return;
+    if (trimmed.length > AppConstants.kMaxQueryLength) {
+      // Say so instead of leaving a spinner or the previous results.
+      state = SearchState(
+          errorMessage:
+              'Searches are limited to ${AppConstants.kMaxQueryLength} characters.');
+      return;
+    }
 
     // Fresh state (not copyWith) so a previous error message is cleared.
     state = SearchState(results: state.results, isLoading: true);

@@ -96,10 +96,12 @@ class _HltbUpdateScreenState extends ConsumerState<HltbUpdateScreen> {
             child: TextField(
               controller: _searchController,
               onChanged: _onSearchChanged,
+              maxLength: AppConstants.kMaxQueryLength,
               autofocus: true,
               decoration: InputDecoration(
                 hintText: 'Search HowLongToBeat...',
                 prefixIcon: const Icon(Icons.search),
+                counterText: '',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               ),
             ),
@@ -108,6 +110,9 @@ class _HltbUpdateScreenState extends ConsumerState<HltbUpdateScreen> {
             child: HltbSearchBody(
               searchState: searchState,
               query: _searchController.text,
+              onRetry: () => unawaited(ref
+                  .read(searchProvider.notifier)
+                  .search(_searchController.text)),
               showNoDataLabel: true,
               trailingBuilder: (result) => _applying
                   ? const SizedBox(

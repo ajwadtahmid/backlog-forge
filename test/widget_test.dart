@@ -28,6 +28,9 @@ void main() {
           ),
         );
 
+    // On the light theme the letter uses a darker shade so it stays readable.
+    Color darker(Color c) => Color.lerp(c, const Color(0xFF000000), 0.5)!;
+
     Color gradeColor(WidgetTester tester, String grade) {
       final text = tester.widget<Text>(find.text(grade));
       return text.style!.color!;
@@ -39,28 +42,28 @@ void main() {
       ));
       expect(find.text('A'), findsOneWidget);
       expect(find.text('82.5% · Library Completed'), findsOneWidget);
-      expect(gradeColor(tester, 'A'), kColorPlaying);
+      expect(gradeColor(tester, 'A'), darker(kColorPlaying));
     });
 
     testWidgets('grade B renders correct color', (tester) async {
       await tester.pumpWidget(wrap(
         const CompletionGradeCard(percent: 65.0, grade: 'B'),
       ));
-      expect(gradeColor(tester, 'B'), kColorGradeB);
+      expect(gradeColor(tester, 'B'), darker(kColorGradeB));
     });
 
     testWidgets('grade C renders correct color', (tester) async {
       await tester.pumpWidget(wrap(
         const CompletionGradeCard(percent: 40.0, grade: 'C'),
       ));
-      expect(gradeColor(tester, 'C'), kColorProgressMid);
+      expect(gradeColor(tester, 'C'), darker(kColorProgressMid));
     });
 
     testWidgets('grade D+ renders orange', (tester) async {
       await tester.pumpWidget(wrap(
         const CompletionGradeCard(percent: 5.0, grade: 'D+'),
       ));
-      expect(gradeColor(tester, 'D+'), kColorGradeD);
+      expect(gradeColor(tester, 'D+'), darker(kColorGradeD));
     });
 
     testWidgets('grade D- renders error color from theme', (tester) async {

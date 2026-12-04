@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../constants.dart';
 import '../../providers/play_next_provider.dart';
-import '../../providers/sort_provider.dart';
+import '../../providers/stats_provider.dart';
 import '../../util/ui_tokens.dart';
 import '../../providers/daily_budget_provider.dart';
 import '../../services/database/app_database.dart';
@@ -11,6 +11,16 @@ import '../../util/date_format.dart';
 import '../../util/number_format.dart';
 import '../../widgets/pick_card.dart';
 import '../../widgets/skeleton_loaders.dart';
+
+/// The snapshot of picks, brought up to date: rows come from the live data,
+/// and a game that has since been completed or deleted drops out.
+List<Game> _livePicks(List<Game> picks, Map<int, Game>? live) {
+  if (live == null) return picks;
+  return [
+    for (final p in picks)
+      if (live[p.id] case final g? when isInBacklog(g)) g,
+  ];
+}
 
 class PlayNextTab extends ConsumerWidget {
   const PlayNextTab({super.key});
@@ -134,17 +144,17 @@ class PlayNextTab extends ConsumerWidget {
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: _PlayNextHint(
-                    backlogEmpty: ref
-                            .watch(backlogSortedProvider)
-                            .asData
-                            ?.value
-                            .isEmpty ??
-                        false,
+                    // The whole backlog, not the filtered Backlog tab list.
+                    backlogEmpty:
+                        ref.watch(statsProvider).asData?.value.backlogCount ==
+                            0,
                   ),
                 )
               else
                 _PicksSection(
-                  picks: state.picks,
+                  picks: _livePicks(
+                      state.picks,
+                      ref.watch(playNextLiveGamesProvider).asData?.value),
                   method: state.method,
                   focusedView: state.focusedView,
                   lockedIds: state.lockedIds,
@@ -344,6 +354,8 @@ class _ProgressThresholdRow extends StatelessWidget {
             min: 0.50,
             max: 0.95,
             divisions: 9,
+            label: '$pct%',
+            semanticFormatterCallback: (v) => '${(v * 100).round()} percent',
             onChanged: onChanged,
             onChangeEnd: onChangeEnd,
           ),

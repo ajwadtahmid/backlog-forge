@@ -10,6 +10,7 @@ import '../../providers/stats_provider.dart';
 import '../../providers/daily_budget_provider.dart';
 import '../../util/date_format.dart';
 import '../../util/number_format.dart';
+import '../../widgets/error_retry.dart';
 import '../../widgets/skeleton_loaders.dart';
 import '../../widgets/stat_card.dart';
 
@@ -22,7 +23,10 @@ class StatsTab extends ConsumerWidget {
 
     return statsAsync.when(
       loading: () => const StatsTabSkeleton(),
-      error: (e, _) => Center(child: Text('Error: $e')),
+      error: (_, _) => ErrorRetry(
+        message: 'Could not load your stats.',
+        onRetry: () => ref.invalidate(statsProvider),
+      ),
       data: (stats) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         child: Column(
@@ -157,7 +161,7 @@ class _HeroCard extends StatelessWidget {
                     child: Text(
                       stats.grade,
                       style: TextStyle(
-                        color: gradeColor,
+                        color: CompletionGradeCard.gradeTextColor(stats.grade, cs),
                         fontWeight: FontWeight.bold,
                         fontSize: 20,
                       ),
@@ -297,7 +301,9 @@ class _DailyBudgetCard extends ConsumerWidget {
     if (days < 365) {
       return 'Whole backlog clears in ~${(days / 30.44).toStringAsFixed(1)} months';
     }
-    return 'Whole backlog clears in ~${(days / 365.0).toStringAsFixed(1)} years';
+    final years = days / 365.0;
+    if (years > 50) return 'Whole backlog clears in more than 50 years';
+    return 'Whole backlog clears in ~${years.toStringAsFixed(1)} years';
   }
 
   String _fmt(double h) =>
@@ -339,6 +345,14 @@ class _DailyBudgetCard extends ConsumerWidget {
                 'The date on each game assumes the whole budget goes to that '
                 'game alone.',
                 style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+              ),
+            if (budgetSet)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => notifier.setBudget(0),
+                  child: const Text('Turn off daily budget'),
+                ),
               ),
             SliderTheme(
               data: SliderTheme.of(context).copyWith(
@@ -555,7 +569,8 @@ class _QuarterGoalCard extends ConsumerWidget {
                   child: Center(
                       child: CircularProgressIndicator(strokeWidth: 2)),
                 ),
-                error: (_, _) => const SizedBox.shrink(),
+                error: (_, _) => Text('Could not load your progress.',
+                    style: TextStyle(color: cs.onSurfaceVariant)),
                 data: (raw) {
                   final completed = _currentQuarterCompletions(raw);
                   final progress = (completed / goal).clamp(0.0, 1.0);
@@ -716,7 +731,13 @@ class _VelocityCardState extends ConsumerState<_VelocityCard> {
                 child: Center(
                     child: CircularProgressIndicator(strokeWidth: 2)),
               ),
-              error: (_, _) => const SizedBox(height: 120),
+              error: (_, _) => SizedBox(
+                height: 120,
+                child: Center(
+                  child: Text('Could not load the chart.',
+                      style: TextStyle(color: cs.onSurfaceVariant)),
+                ),
+              ),
               data: (raw) {
                 final months = _yearData(raw, _year);
                 final maxCount =

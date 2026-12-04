@@ -214,6 +214,10 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
         messenger.showSnackBar(
           const SnackBar(content: Text('Playtime synced from Steam')),
         );
+      } else if (playtimeMinutes == null && mounted) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Steam has no playtime for this game')),
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -267,6 +271,7 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
             ),
             child: IconButton(
               icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
               onPressed: () => context.pop(),
             ),
           ),
@@ -742,6 +747,8 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
                 max: 10,
                 divisions: 10,
                 label: shownRating == null ? 'Not set' : '$shownRating',
+                semanticFormatterCallback: (v) =>
+                    v == 0 ? 'Not set' : '${v.round()} out of 10',
                 // Stays live while another save is in flight, so the final
                 // position is never dropped.
                 onChanged: (val) => setState(() => _draftRating = val),

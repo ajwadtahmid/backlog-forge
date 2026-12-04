@@ -199,7 +199,16 @@ class ToggleRow<T> extends StatelessWidget {
               ),
             ),
           );
-        return stacked ? tile : Expanded(child: tile);
+        final described = Semantics(
+          button: true,
+          selected: isSelected,
+          enabled: canTap,
+          inMutuallyExclusiveGroup: true,
+          child: opt.enabled
+              ? tile
+              : Tooltip(message: 'Not available for this game', child: tile),
+        );
+        return stacked ? described : Expanded(child: described);
       }).toList();
     return stacked
         ? Column(

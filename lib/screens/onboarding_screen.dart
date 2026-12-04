@@ -202,7 +202,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
+                                strokeWidth: 2),
                           )
                         : const Icon(Icons.login),
                     label: Text(_busy ? 'Opening Steam…' : 'Sign in with Steam'),
@@ -409,8 +409,7 @@ class _SignInSheetState extends ConsumerState<SignInSheet> {
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.login),
             label: Text(_busy ? 'Opening Steam…' : 'Sign in with Steam'),
