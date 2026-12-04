@@ -1,7 +1,7 @@
 # BacklogForge API (Cloudflare Worker)
 
 Replaces the Python server on Render. HowLongToBeat lookups run on the device
-now, so the backend only does two things that need a secret or an https URL:
+now, so the backend only does the things that need a secret or an https URL:
 
 | Route | Purpose |
 |---|---|
@@ -54,10 +54,20 @@ npm run deploy    # = wrangler deploy
 
 Wrangler prints the URL, e.g. `https://backlogforge-api.<your-subdomain>.workers.dev`.
 
-> **Rate limiter.** `wrangler.jsonc` configures a `LIBRARY_LIMITER` binding
-> (10 library requests per minute per IP + Steam ID). If your plan rejects
-> the `ratelimits` block on deploy, delete it; the Worker skips the check
-> when the binding is absent.
+> **Rate limiters.** `wrangler.jsonc` configures two bindings. `LIBRARY_LIMITER`
+> allows 10 requests a minute per IP + Steam ID (the display-name lookup has its
+> own bucket, so it does not use up a sync's budget). `IP_LIMITER` allows 60 a
+> minute per IP across all Steam IDs, so one client cannot spend your Steam key's
+> quota by cycling IDs. If your plan rejects the `ratelimits` block on deploy,
+> delete it; the Worker skips each check when its binding is absent.
+>
+> **Client token.** It ships inside the app, so anyone can extract it: it keeps
+> casual scanners out, not determined ones. If `CLIENT_TOKEN` is unset the Worker
+> accepts any caller (handy for self-hosting) and logs a warning once per isolate.
+
+> **Logs.** `wrangler.jsonc` turns invocation logs off, because they would keep
+> each request URL (which contains the Steam ID). Only the Worker's own
+> `console` lines are recorded, and they never include the ID or the API key.
 
 **Optional custom domain:** Dashboard → Workers & Pages → `backlogforge-api` →
 Settings → Domains & Routes → Add → Custom domain (e.g. `api.yourdomain.com`).

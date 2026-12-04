@@ -169,12 +169,12 @@ flutter run
 
 ### Configuration
 
-The app uses a small backend for the two things that need a secret or an https URL: fetching your Steam library (the Steam API key stays on the server) and the Steam sign-in redirect. HowLongToBeat lookups do **not** go through it. The app queries howlongtobeat.com directly from your device.
+The app uses a small backend for the things that need a secret or an https URL: fetching your Steam library and your Steam display name (the Steam API key stays on the server) and the Steam sign-in redirect. HowLongToBeat lookups do **not** go through it. The app queries howlongtobeat.com directly from your device.
 
 ```env
 # .env
 BACKEND_URL=https://your-backend-url.com
-CLIENT_TOKEN=your-secret-token
+CLIENT_TOKEN=your-client-token
 ```
 
 The values are baked into the app at build time. After editing `.env`, regenerate (the `clean` step matters: without it a stale `BACKEND_URL` can stay compiled in):
@@ -195,7 +195,7 @@ cd backend/worker
 npm install
 npx wrangler deploy
 npx wrangler secret put STEAM_API_KEY   # Steam Web API key from steamcommunity.com/dev/apikey
-npx wrangler secret put CLIENT_TOKEN    # shared secret matching CLIENT_TOKEN in your app's .env
+npx wrangler secret put CLIENT_TOKEN    # must match CLIENT_TOKEN in your app's .env (it ships inside the app, so it is an identifier, not a secret)
 ```
 
 Generate a secure token with:
@@ -229,7 +229,7 @@ cd backend/worker && npm test                    # Worker tests
 ## Data & Privacy
 
 - **No login, no account.** Steam sign-in happens on Steam's own page; BacklogForge never sees your password.
-- **Steam ID.** It is stored on your device and sent to the BacklogForge backend only to fetch your public game library from Steam. The backend does not store it.
+- **Steam ID.** It is stored on your device and sent to the BacklogForge backend only to fetch your public game library and your Steam display name from Steam. The backend's own code does not store it, but Cloudflare, which hosts the backend, can keep standard request logs; the backend turns its per-request invocation logs off, so the Steam ID in the request URL is not kept by them (see the privacy policy).
 - **HowLongToBeat.** Game titles are sent directly from your device to howlongtobeat.com to look up completion times, so HowLongToBeat sees your IP address like any website would. These requests do not pass through the BacklogForge backend.
 - **Artwork.** Cover images are loaded directly from Steam's content delivery network (`cdn.akamai.steamstatic.com`) and from HowLongToBeat's image hosts, so those servers see your IP address and the game each image belongs to. Images are cached on the device after the first load.
 - **Fonts.** Space Grotesk, Inter and JetBrains Mono are bundled with the app (SIL Open Font License); nothing is downloaded from Google Fonts.
@@ -271,7 +271,7 @@ No. BacklogForge is an unofficial fan project. It uses the public Steam Web API 
 No. You can use guest mode and add games manually. A Steam account is only needed to import your library automatically.
 
 **Q: Is my data stored in the cloud?**
-Not by the app. All data — games, notes, ratings, settings — is stored locally in a SQLite database on your device. Your Steam ID is sent to the BacklogForge backend only to fetch your library from Steam and is not stored there. Game titles are sent straight from your device to HowLongToBeat to look up completion times. If you have device backups turned on, your phone's backup may hold a copy of the local database.
+Not by the app. All data — games, notes, ratings, settings — is stored locally in a SQLite database on your device. Your Steam ID is sent to the BacklogForge backend only to fetch your library and display name from Steam, and the backend does not store it. Game titles are sent straight from your device to HowLongToBeat to look up completion times. If you have device backups turned on, your phone's backup may hold a copy of the local database.
 
 **Q: How does automatic completion detection work?**
 BacklogForge compares your Steam playtime against the HowLongToBeat estimate for your chosen play style (Essential, Extended, or Completionist). When your playtime meets or exceeds the target, the game is automatically marked as completed.

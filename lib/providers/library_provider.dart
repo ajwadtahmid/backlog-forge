@@ -32,12 +32,17 @@ class SyncState {
 }
 
 /// Maps typed [SyncException]s (and unknown errors) to user-friendly messages.
-String _friendlySyncError(Object e) {
+String syncErrorMessage(Object e) {
   if (e is ProfilePrivateException) {
     return 'Steam profile is private — make it public to sync.';
   }
   if (e is SteamApiException) {
-    return 'Could not reach Steam. Please try again later.';
+    return switch (e.statusCode) {
+      429 => 'Too many requests in a short time. Please wait a minute and try again.',
+      401 => 'This version of the app can no longer reach the server. '
+          'Please update the app.',
+      _ => 'Could not reach Steam. Please try again later.',
+    };
   }
   if (e is NotSignedInException) return 'You are not signed in.';
   if (e is ServerTimeoutException) {
@@ -107,7 +112,7 @@ class SyncNotifier extends Notifier<SyncState> {
       AppLogger.instance.error('Sync failed', e, st);
       state = SyncState(
         status: SyncStatus.error,
-        errorMessage: _friendlySyncError(e),
+        errorMessage: syncErrorMessage(e),
       );
       // Auto-clear after 10 s so the error doesn't persist indefinitely in Settings.
       // Cancel any previous timer so rapid re-sync failures don't clear prematurely.

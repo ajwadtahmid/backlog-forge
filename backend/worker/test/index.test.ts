@@ -233,3 +233,82 @@ describe('safeEqual', () => {
     expect(safeEqual('', 'x')).toBe(false);
   });
 });
+
+describe('backend contract edge cases', () => {
+  it('public profile with no games key but game_count 0 → 200 []', async () => {
+    const s = steam({ response: { game_count: 0 } });
+    const res = await handle(authed(`/user/library?steam_id=${STEAM_ID}`), env, s.fetchImpl);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([]);
+  });
+
+  it('single-game lookup for an unowned app → 200 [], not profile_private', async () => {
+    const s = steam({ response: { game_count: 0 } });
+    const res = await handle(
+      authed(`/user/library?steam_id=${STEAM_ID}&app_id=620`),
+      env,
+      s.fetchImpl,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([]);
+  });
+
+  /** Counts calls per key and refuses once a key has been used [max] times. */
+  const counting = (max: number, keys: string[] = []): RateLimit => {
+    const seen = new Map<string, number>();
+    return {
+      limit: async ({ key }) => {
+        keys.push(key);
+        const n = (seen.get(key) ?? 0) + 1;
+        seen.set(key, n);
+        return { success: n <= max };
+      },
+    };
+  };
+
+  it('one IP cycling Steam IDs is stopped by the IP-only limiter', async () => {
+    const s = steam({ response: { games } });
+    const limited = { ...env, LIBRARY_LIMITER: counting(10), IP_LIMITER: counting(3) };
+    const statuses: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      const id = `7656119796028793${i}`;
+      const res = await handle(
+        req(`/user/library?steam_id=${id}`, {
+          headers: { 'X-Client-Token': 'secret', 'CF-Connecting-IP': '203.0.113.9' },
+        }),
+        limited,
+        s.fetchImpl,
+      );
+      statuses.push(res.status);
+    }
+    expect(statuses).toEqual([200, 200, 200, 429, 429]);
+    expect(s.calls).toHaveLength(3);
+  });
+
+  it('the display-name lookup does not use up the library sync budget', async () => {
+    const keys: string[] = [];
+    const limited = { ...env, LIBRARY_LIMITER: counting(1, keys) };
+    const s = steam({ response: { players: [{ personaname: 'Gabe' }], games } });
+    const headers = { 'X-Client-Token': 'secret', 'CF-Connecting-IP': '203.0.113.7' };
+    const profile = () =>
+      handle(req(`/user/profile?steam_id=${STEAM_ID}`, { headers }), limited, s.fetchImpl);
+    const library = () =>
+      handle(req(`/user/library?steam_id=${STEAM_ID}`, { headers }), limited, s.fetchImpl);
+    expect((await profile()).status).toBe(200);
+    expect((await library()).status).toBe(200);
+    expect(keys).toEqual([`profile:203.0.113.7:${STEAM_ID}`, `203.0.113.7:${STEAM_ID}`]);
+  });
+
+  it('warns once when CLIENT_TOKEN is not set', async () => {
+    // A fresh copy of the module, so the once-per-isolate flag starts unset.
+    vi.resetModules();
+    const fresh = await import('../src/handler');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const s = steam({ response: { games } });
+    const open = { STEAM_API_KEY: 'k' };
+    await fresh.handle(req(`/user/library?steam_id=${STEAM_ID}`), open, s.fetchImpl);
+    await fresh.handle(req(`/user/library?steam_id=${STEAM_ID}`), open, s.fetchImpl);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+});

@@ -39,7 +39,7 @@ class SteamService {
       if (res.statusCode == 403) throw const ProfilePrivateException();
       if (res.statusCode != 200) {
         AppLogger.instance.error('Backend /user/library returned ${res.statusCode}: ${res.body}');
-        throw const SteamApiException();
+        throw SteamApiException(res.statusCode);
       }
 
       final dynamic decoded;
@@ -82,7 +82,7 @@ class SteamService {
     try {
       final res = await http.get(uri, headers: _headers).timeout(_timeout);
       if (res.statusCode == 403) throw const ProfilePrivateException();
-      if (res.statusCode != 200) throw const SteamApiException();
+      if (res.statusCode != 200) throw SteamApiException(res.statusCode);
       final dynamic decoded;
       try {
         decoded = jsonDecode(res.body);

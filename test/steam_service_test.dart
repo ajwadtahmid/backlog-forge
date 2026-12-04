@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:backlogforge/providers/library_provider.dart';
+import 'package:backlogforge/services/api_config.dart';
 import 'package:backlogforge/services/steam_service.dart';
 import 'package:backlogforge/services/sync_exception.dart';
 
@@ -59,5 +61,40 @@ void main() {
               () => SteamService().getGamePlaytime(_steamId, 1)),
           throwsA(isA<SteamApiException>()));
     });
+  });
+
+  group('backend errors', () {
+    Future<Object> failWith(int status) async {
+      try {
+        await http.runWithClient(
+            () => SteamService().getOwnedGames(_steamId),
+            () => MockClient(
+                (_) async => http.Response('{"error":"x"}', status)));
+      } catch (e) {
+        return e;
+      }
+      throw StateError('expected a failure');
+    }
+
+    test('429 asks the user to wait; 401 asks them to update', () async {
+      final limited = await failWith(429);
+      expect(limited, isA<SteamApiException>());
+      expect(syncErrorMessage(limited), contains('wait a minute'));
+      expect(syncErrorMessage(await failWith(401)), contains('update the app'));
+    });
+
+    test('other failures keep the generic message', () async {
+      expect(syncErrorMessage(await failWith(502)), contains('Could not reach Steam'));
+    });
+
+    test('403 is still a private profile', () async {
+      expect(await failWith(403), isA<ProfilePrivateException>());
+    });
+  });
+
+  test('a trailing slash on the backend URL is dropped', () {
+    expect(ApiConfig.withoutTrailingSlash('https://h.example/'), 'https://h.example');
+    expect(ApiConfig.withoutTrailingSlash('https://h.example'), 'https://h.example');
+    expect(ApiConfig.withoutTrailingSlash('https://h.example//'), 'https://h.example');
   });
 }

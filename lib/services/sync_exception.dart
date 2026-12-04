@@ -1,5 +1,5 @@
 /// Typed exceptions thrown by the sync pipeline (Steam + HLTB services).
-/// Caught and switched on by [SyncNotifier._friendlySyncError].
+/// Caught and switched on by [syncErrorMessage].
 sealed class SyncException implements Exception {
   const SyncException();
 }
@@ -9,7 +9,9 @@ class ProfilePrivateException extends SyncException {
 }
 
 class SteamApiException extends SyncException {
-  const SteamApiException();
+  /// The backend's HTTP status, when the failure was an error reply.
+  final int? statusCode;
+  const SteamApiException([this.statusCode]);
 }
 
 class NotSignedInException extends SyncException {

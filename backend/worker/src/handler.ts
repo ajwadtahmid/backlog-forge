@@ -18,8 +18,10 @@ export interface Env {
   STEAM_API_KEY: string;
   /** Shared token the app sends as X-Client-Token (secret). Empty = no auth. */
   CLIENT_TOKEN?: string;
-  /** Optional Workers Rate Limiting binding; skipped when not configured. */
+  /** Optional Workers Rate Limiting binding (per IP + Steam ID); skipped when not configured. */
   LIBRARY_LIMITER?: RateLimit;
+  /** Optional second limiter keyed on the IP alone, so cycling Steam IDs cannot get around the first. */
+  IP_LIMITER?: RateLimit;
 }
 
 /** Minimal shape of the Workers rate limiting binding. */
@@ -35,6 +37,8 @@ export const APP_CALLBACK = 'backlogforge://auth';
 const STEAM_TIMEOUT_MS = 15_000;
 
 const STEAM_ID = /^\d{17}$/;
+
+let warnedNoToken = false;
 const APP_ID = /^\d{1,10}$/;
 
 const json = (body: unknown, status = 200) =>
@@ -67,8 +71,15 @@ async function guardUserRequest(
   request: Request,
   env: Env,
   url: URL,
+  scope: 'library' | 'profile',
 ): Promise<{ steamId: string } | { error: Response }> {
   const expected = env.CLIENT_TOKEN ?? '';
+  if (!expected && !warnedNoToken) {
+    // Deliberate for self-hosting, but easy to miss on the hosted Worker if the
+    // secret is deleted or was never set on a new environment.
+    warnedNoToken = true;
+    console.warn('CLIENT_TOKEN is not set: the /user/* routes accept any caller');
+  }
   if (expected && !safeEqual(request.headers.get('X-Client-Token') ?? '', expected)) {
     return { error: json({ error: 'unauthorized' }, 401) };
   }
@@ -80,10 +91,19 @@ async function guardUserRequest(
   if (!steamId) return { error: json({ error: 'steam_id required' }, 400) };
   if (!STEAM_ID.test(steamId)) return { error: json({ error: 'invalid_steam_id' }, 400) };
 
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  if (env.IP_LIMITER) {
+    // Per IP only: each Steam ID below gets its own bucket, so without this one
+    // client could spend the API key's quota by cycling through IDs.
+    const { success } = await env.IP_LIMITER.limit({ key: ip });
+    if (!success) return { error: json({ error: 'rate_limited' }, 429) };
+  }
   if (env.LIBRARY_LIMITER) {
     // Key on the Steam ID too, so one abusive client can't drain a shared IP.
-    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-    const { success } = await env.LIBRARY_LIMITER.limit({ key: `${ip}:${steamId}` });
+    // The display-name lookup has its own bucket so it never uses up the
+    // library sync's budget.
+    const key = scope === 'profile' ? `profile:${ip}:${steamId}` : `${ip}:${steamId}`;
+    const { success } = await env.LIBRARY_LIMITER.limit({ key });
     if (!success) return { error: json({ error: 'rate_limited' }, 429) };
   }
   return { steamId };
@@ -95,7 +115,7 @@ async function userLibrary(
   url: URL,
   fetchImpl: typeof fetch,
 ): Promise<Response> {
-  const guard = await guardUserRequest(request, env, url);
+  const guard = await guardUserRequest(request, env, url, 'library');
   if ('error' in guard) return guard.error;
   const { steamId } = guard;
 
@@ -133,16 +153,20 @@ async function userLibrary(
     return json({ error: 'steam_api_error' }, 502);
   }
 
-  let data: { response?: { games?: unknown } };
+  let data: { response?: { games?: unknown; game_count?: unknown } };
   try {
     data = await res.json();
   } catch {
     return json({ error: 'steam_api_error' }, 502);
   }
   // Steam answers 200 with an empty `response` when the profile/games are private.
+  // A public profile with no games (or a filter that matches nothing) comes back
+  // as { game_count: 0 } with no `games` key: that is an empty library, not a
+  // private one.
   const games = data?.response?.games;
-  if (!Array.isArray(games)) return json({ error: 'profile_private' }, 403);
-  return json(games);
+  if (Array.isArray(games)) return json(games);
+  if (typeof data?.response?.game_count === 'number') return json([]);
+  return json({ error: 'profile_private' }, 403);
 }
 
 /**
@@ -156,7 +180,7 @@ async function userProfile(
   url: URL,
   fetchImpl: typeof fetch,
 ): Promise<Response> {
-  const guard = await guardUserRequest(request, env, url);
+  const guard = await guardUserRequest(request, env, url, 'profile');
   if ('error' in guard) return guard.error;
 
   const steamUrl = new URL(STEAM_PLAYER_SUMMARIES);

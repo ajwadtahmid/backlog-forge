@@ -1,4 +1,6 @@
 import '../services/app_logger.dart';
+import '../services/sync_exception.dart';
+import '../providers/library_provider.dart' show syncErrorMessage;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -222,7 +224,11 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
     } catch (e) {
       if (mounted) {
         messenger.showSnackBar(
-          const SnackBar(content: Text('Failed to sync playtime from Steam')),
+          SnackBar(
+            content: Text(e is SyncException
+                ? syncErrorMessage(e)
+                : 'Failed to sync playtime from Steam'),
+          ),
         );
       }
     } finally {
