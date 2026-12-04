@@ -140,7 +140,7 @@ The Android app is distributed through Google Play only; the GitHub releases car
 |------|---------|
 | Flutter SDK | 3.50+ (stable channel) |
 | Dart SDK | 3.14+ (bundled with Flutter) |
-| Android: Java | 17 |
+| Android: Java | 21 (the code compiles to Java 17 bytecode; the AGP 9 lint needs a 21 JDK for release builds) |
 | Linux: GTK | `libgtk-3-dev` |
 | Backend (optional) | Node.js 20+, only to deploy `backend/worker` |
 

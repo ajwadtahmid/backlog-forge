@@ -31,7 +31,7 @@
         <!-- Catches the backlogforge:// callback that ends the Steam sign-in
              flow. Without it the Auth Tab has nothing to hand control back to
              and would stay open on the "signed in" page.
-             taskAffinity="" is required by flutter_web_auth_2 5.x, matching
+             taskAffinity="" is required by flutter_web_auth_2 (still true in 6.x), matching
              MainActivity above. -->
         <activity
             android:name="com.linusu.flutter_web_auth_2.CallbackActivity"

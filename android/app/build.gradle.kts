@@ -29,7 +29,8 @@ android {
                 val properties = keystoreFile.readLines()
                     .filter { it.isNotEmpty() && !it.startsWith("#") }
                     .associate {
-                        val (key, value) = it.split("=")
+                        // limit = 2: a value may itself contain '=' (base64).
+                        val (key, value) = it.split("=", limit = 2)
                         key.trim() to value.trim()
                     }
                 keyAlias = properties["keyAlias"]
