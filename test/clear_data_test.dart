@@ -13,8 +13,7 @@ const _me = 'guest_user';
 const _other = 'someone_else';
 
 Future<void> _addGame(AppDatabase db, String owner, int appId) =>
-    db.into(db.games).insert(GamesCompanion.insert(
-        steamId: owner, appId: appId, name: 'G$appId', addedAt: DateTime(2026)));
+    insertGame(db, steamId: owner, appId: appId, name: 'G$appId');
 
 void main() {
   late AppDatabase db;

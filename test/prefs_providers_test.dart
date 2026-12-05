@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -69,16 +68,15 @@ void main() {
     setUp(() async {
       db = memoryDb();
       Future<void> add(String name, double hours, {String status = 'backlog'}) =>
-          db.into(db.games).insert(GamesCompanion.insert(
-                steamId: _me,
-                appId: name.hashCode,
-                name: name,
-                addedAt: DateTime(2026),
-                status: Value(status),
-                essentialHours: Value(hours),
-                completedAt:
-                    status == 'completed' ? Value(DateTime(2026, 2)) : const Value.absent(),
-              ));
+          insertGame(
+            db,
+            steamId: _me,
+            appId: name.hashCode,
+            name: name,
+            status: status,
+            essentialHours: hours,
+            completedAt: status == 'completed' ? DateTime(2026, 2) : null,
+          );
       await add('Beta', 20);
       await add('Alpha', 5);
       await add('Gamma', 50);

@@ -30,19 +30,19 @@ Future<int> _addLocal({
   double? essential,
   DateTime? lastPlayed,
 }) =>
-    db.into(db.games).insert(GamesCompanion.insert(
-          steamId: _owner,
-          appId: appId,
-          name: name,
-          addedAt: DateTime(2026, 1, 1),
-          playtimeMinutes: Value(playtime),
-          notes: Value(notes),
-          rating: Value(rating),
-          status: Value(status),
-          manualOverride: Value(manualOverride),
-          essentialHours: Value(essential),
-          lastPlayedAt: Value(lastPlayed),
-        ));
+    insertGame(
+      db,
+      steamId: _owner,
+      appId: appId,
+      name: name,
+      playtimeMinutes: playtime,
+      notes: notes,
+      rating: rating,
+      status: status,
+      manualOverride: manualOverride,
+      essentialHours: essential,
+      lastPlayedAt: lastPlayed,
+    );
 
 Future<Game> _game(int appId) async => (await db.gamesDao.getAllGames(_owner))
     .singleWhere((g) => g.appId == appId);

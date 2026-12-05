@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:backlogforge/providers/play_next_provider.dart';
 import 'package:backlogforge/services/database/app_database.dart';
@@ -10,14 +9,8 @@ void main() {
   tearDown(() => db.close());
 
   Future<void> add(int id, {double? hours, required int minutes}) =>
-      db.into(db.games).insert(GamesCompanion.insert(
-            steamId: 'me',
-            appId: id,
-            name: 'G$id',
-            addedAt: DateTime(2026),
-            playtimeMinutes: Value(minutes),
-            essentialHours: Value(hours),
-          ));
+      insertGame(db,
+          appId: id, name: 'G$id', playtimeMinutes: minutes, essentialHours: hours);
 
   Future<List<String>> pick(EndgameView v, [double threshold = 0.5]) async {
     final pool = await db.gamesDao.getAllGames('me');

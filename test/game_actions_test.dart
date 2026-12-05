@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:backlogforge/models/game_status.dart';
@@ -22,16 +21,16 @@ Future<Game> _add({
   DateTime? completedAt,
   bool manual = false,
 }) async {
-  final id = await db.into(db.games).insert(GamesCompanion.insert(
-        steamId: _me,
-        appId: manual ? -(++_appId) : ++_appId,
-        name: 'Game $_appId',
-        addedAt: DateTime(2026, 1, 1),
-        status: Value(status),
-        playtimeMinutes: Value(minutes),
-        essentialHours: Value(essential),
-        completedAt: Value(completedAt),
-      ));
+  final id = await insertGame(
+    db,
+    steamId: _me,
+    appId: manual ? -(++_appId) : ++_appId,
+    name: 'Game $_appId',
+    status: status,
+    playtimeMinutes: minutes,
+    essentialHours: essential,
+    completedAt: completedAt,
+  );
   return _get(id);
 }
 

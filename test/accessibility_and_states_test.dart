@@ -97,13 +97,12 @@ void main() {
     });
 
     Future<int> add(String status, {DateTime? completedAt}) =>
-        db.into(db.games).insert(GamesCompanion.insert(
+        insertGame(db,
             steamId: 's',
             appId: status.hashCode,
             name: 'G',
-            addedAt: DateTime(2026),
-            status: Value(status),
-            completedAt: Value(completedAt)));
+            status: status,
+            completedAt: completedAt);
 
     test('Undo puts the status, override and completion date back', () async {
       final id = await add('completed', completedAt: DateTime(2026, 3, 1));

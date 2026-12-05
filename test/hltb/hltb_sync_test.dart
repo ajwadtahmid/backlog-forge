@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:backlogforge/models/time_to_beat.dart';
@@ -21,16 +20,16 @@ Future<int> _insert(
   DateTime? attemptedAt,
   int? hltbGameId,
 }) =>
-    db.into(db.games).insert(GamesCompanion.insert(
-          steamId: _steamId,
-          appId: appId,
-          name: name,
-          addedAt: DateTime(2024),
-          essentialHours: Value(essential),
-          manualOverride: Value(manualOverride),
-          hltbAttemptedAt: Value(attemptedAt),
-          hltbGameId: Value(hltbGameId),
-        ));
+    insertGame(
+      db,
+      steamId: _steamId,
+      appId: appId,
+      name: name,
+      essentialHours: essential,
+      manualOverride: manualOverride,
+      hltbAttemptedAt: attemptedAt,
+      hltbGameId: hltbGameId,
+    );
 
 Future<Game> _game(AppDatabase db, int id) =>
     (db.select(db.games)..where((g) => g.id.equals(id))).getSingle();

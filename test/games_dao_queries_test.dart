@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:backlogforge/models/time_to_beat.dart';
 import 'package:backlogforge/services/database/app_database.dart';
@@ -21,20 +20,21 @@ Future<void> _add(
   DateTime? completedAt,
   String? playStyle,
 }) async {
-  await db.into(db.games).insert(GamesCompanion.insert(
-        steamId: _me,
-        appId: ++_appId,
-        name: name,
-        addedAt: added ?? DateTime(2026, 1, 1),
-        status: Value(status),
-        playtimeMinutes: Value(minutes),
-        essentialHours: Value(essential),
-        extendedHours: Value(extended),
-        rating: Value(rating),
-        notes: Value(notes),
-        completedAt: Value(completedAt),
-        playStyle: Value(playStyle),
-      ));
+  await insertGame(
+    db,
+    steamId: _me,
+    appId: ++_appId,
+    name: name,
+    addedAt: added ?? DateTime(2026, 1, 1),
+    status: status,
+    playtimeMinutes: minutes,
+    essentialHours: essential,
+    extendedHours: extended,
+    rating: rating,
+    notes: notes,
+    completedAt: completedAt,
+    playStyle: playStyle,
+  );
 }
 
 Future<List<String>> _names(Stream<List<Game>> s) async =>

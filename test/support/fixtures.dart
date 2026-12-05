@@ -25,11 +25,12 @@ class FakeSignedOut extends AuthNotifier {
   Future<AuthState> build() async => const AuthState.signedOut();
 }
 
-/// Inserts a minimal game row. [appId] must be unique per [steamId].
-Future<void> insertGame(
+/// Inserts a game row and returns its id. [appId] must be unique per
+/// [steamId]; everything else defaults to a plain backlog game.
+Future<int> insertGame(
   AppDatabase db, {
   required int appId,
-  required String steamId,
+  String steamId = 'me',
   String name = 'Test Game',
   int playtimeMinutes = 0,
   double? essentialHours,
@@ -37,23 +38,31 @@ Future<void> insertGame(
   double? completionistHours,
   String status = 'backlog',
   bool manualOverride = false,
+  int? rating,
+  String? notes,
+  DateTime? addedAt,
   DateTime? completedAt,
   DateTime? lastPlayedAt,
   String? playStyle,
-}) async {
-  await db.into(db.games).insert(GamesCompanion.insert(
-        steamId: steamId,
-        appId: appId,
-        name: name,
-        playtimeMinutes: Value(playtimeMinutes),
-        essentialHours: Value(essentialHours),
-        extendedHours: Value(extendedHours),
-        completionistHours: Value(completionistHours),
-        status: Value(status),
-        manualOverride: Value(manualOverride),
-        addedAt: DateTime(2024, 1, 1),
-        completedAt: Value(completedAt),
-        lastPlayedAt: Value(lastPlayedAt),
-        playStyle: Value(playStyle),
-      ));
-}
+  DateTime? hltbAttemptedAt,
+  int? hltbGameId,
+}) =>
+    db.into(db.games).insert(GamesCompanion.insert(
+          steamId: steamId,
+          appId: appId,
+          name: name,
+          playtimeMinutes: Value(playtimeMinutes),
+          essentialHours: Value(essentialHours),
+          extendedHours: Value(extendedHours),
+          completionistHours: Value(completionistHours),
+          status: Value(status),
+          manualOverride: Value(manualOverride),
+          rating: Value(rating),
+          notes: Value(notes),
+          addedAt: addedAt ?? DateTime(2024, 1, 1),
+          completedAt: Value(completedAt),
+          lastPlayedAt: Value(lastPlayedAt),
+          playStyle: Value(playStyle),
+          hltbAttemptedAt: Value(hltbAttemptedAt),
+          hltbGameId: Value(hltbGameId),
+        ));
