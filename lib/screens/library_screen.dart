@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/library_provider.dart';
@@ -62,7 +64,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final showRailRight = isDesktop && navPosition == NavigationPosition.right;
     final body = IndexedStack(index: _selectedIndex, children: _views);
 
-    return Scaffold(
+    final shell = Scaffold(
       appBar: AppBar(
         title: const Text('BacklogForge'),
         actions: [
@@ -103,28 +105,27 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ? _buildNavBar(context)
           : null,
     );
+    // Android only: draw the system navigation bar transparent so the bar
+    // blends into the gesture area, with icons that fit the theme.
+    if (defaultTargetPlatform != TargetPlatform.android) return shell;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness:
+            dark ? Brightness.light : Brightness.dark,
+      ),
+      child: shell,
+    );
   }
 
-  /// Five labelled destinations fit one phone width only at normal text sizes.
-  /// With a large font setting the labels would break mid-word ("Complet|ed"),
-  /// so the nav bar keeps its own text at normal size and shows just the
-  /// selected label; the icons stay and every destination keeps its tooltip
-  /// and screen-reader label.
-  ///
-  /// The MediaQuery below is rebuilt from this screen's context, which still
-  /// has the status-bar inset the Scaffold would otherwise strip for its bottom
-  /// bar; NavigationBar's SafeArea would turn that inset into an empty strip
-  /// above the icons, so the top padding is removed here.
-  Widget _buildNavBar(BuildContext context) {
-    final large = isLargeText(context);
-    return MediaQuery(
-      data: MediaQuery.of(context).removePadding(removeTop: true).copyWith(
-            textScaler: large ? TextScaler.noScaling : null,
-          ),
-      child: NavigationBar(
-        height: 64,
-        labelBehavior: large
-            ? NavigationDestinationLabelBehavior.onlyShowSelected
+  /// Five labels fit one phone width only at normal text sizes ("Complet|ed"
+  /// breaks at a large font, even for just the selected tab), so a large font
+  /// hides them; the pill and accent colour still mark the selected tab and
+  /// every destination keeps its tooltip and screen-reader label.
+  Widget _buildNavBar(BuildContext context) => NavigationBar(
+        labelBehavior: isLargeText(context)
+            ? NavigationDestinationLabelBehavior.alwaysHide
             : NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: _selectedIndex,
         onDestinationSelected: (i) => setState(() => _selectedIndex = i),
@@ -135,9 +136,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   label: d.label,
                 ))
             .toList(),
-      ),
-    );
-  }
+      );
 
   Widget _buildRail() => NavigationRail(
         selectedIndex: _selectedIndex,

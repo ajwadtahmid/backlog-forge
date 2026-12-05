@@ -132,6 +132,34 @@ ThemeData _buildTheme(ColorScheme cs, AppFont font) {
       unselectedLabelStyle: textTheme.labelMedium,
     ),
 
+    // The bottom bar: the page surface, a primary-tinted pill behind the
+    // selected icon, and labels that always show.
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: cs.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      height: 64,
+      indicatorColor: cs.primary.withAlpha(40),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          size: 24,
+          color: states.contains(WidgetState.selected)
+              ? cs.primary
+              : cs.onSurfaceVariant,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => textTheme.labelSmall!.copyWith(
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w600
+              : FontWeight.normal,
+          color: states.contains(WidgetState.selected)
+              ? cs.primary
+              : cs.onSurfaceVariant,
+        ),
+      ),
+    ),
+
     cardTheme: CardThemeData(
       color: cs.surfaceContainer,
       elevation: 0,
