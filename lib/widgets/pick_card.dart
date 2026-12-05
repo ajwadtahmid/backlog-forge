@@ -56,10 +56,9 @@ class PickCard extends StatelessWidget {
                   children: [
                     Text(
                       game.name,
-                      style: const TextStyle(
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
+                        ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),

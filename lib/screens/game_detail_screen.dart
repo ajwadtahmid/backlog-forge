@@ -475,7 +475,7 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
           padding: const EdgeInsets.only(top: 4),
           child: Text(
             game.appId > 0 ? 'Synced from Steam' : 'Manually added',
-            style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant),
           ),
         ),
       ],
@@ -499,8 +499,7 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
                   children: [
                     TextSpan(
                       text: 'TIME TO BEAT',
-                      style: TextStyle(
-                        fontSize: 11,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.2,
                         color: colors.primary,
@@ -509,8 +508,7 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
                     if (game.hltbName != null)
                       TextSpan(
                         text: ' (${game.hltbName} on HowLongToBeat)',
-                        style: TextStyle(
-                          fontSize: 11,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: colors.onSurfaceVariant,
                         ),
@@ -563,7 +561,7 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
         else
           Text(
             'No data — tap edit to add.',
-            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
           ),
       ],
     );
@@ -665,11 +663,11 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
                 hoursPlayed < 1
                     ? '${game.playtimeMinutes}m played'
                     : '${hoursPlayed.toStringAsFixed(1)}h played',
-                style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
               ),
               Text(
                 '${(progress * 100).toStringAsFixed(0)}%  ·  ${target!.toStringAsFixed(1)}h goal',
-                style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
               ),
             ],
           ),
@@ -681,8 +679,7 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
                 if (label.isEmpty) return const SizedBox.shrink();
                 return Text(
                   label,
-                  style: TextStyle(
-                    fontSize: 12,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: colors.primary,
                     fontStyle: FontStyle.italic,
                   ),
@@ -693,7 +690,7 @@ class _GameDetailScreenState extends ConsumerState<GameDetailScreen> {
         ] else
           Text(
             'No estimate for the selected play style.',
-            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
           ),
       ],
     );

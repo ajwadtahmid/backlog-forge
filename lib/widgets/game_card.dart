@@ -298,9 +298,8 @@ class _GameCardState extends ConsumerState<GameCard> {
       ),
       child: Text(
         'Playing',
-        style: TextStyle(
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
           color: playingTextColor(context),
-          fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.3,
         ),

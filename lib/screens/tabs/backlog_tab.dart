@@ -184,7 +184,7 @@ class _BacklogTabState extends ConsumerState<BacklogTab>
             initiallyExpanded: false,
             title: Text(
                 activeFilters > 0 ? 'Sort & Filter ($activeFilters on)' : 'Sort & Filter',
-                style: const TextStyle(fontSize: 14)),
+                style: Theme.of(context).textTheme.bodyMedium),
             tilePadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
             childrenPadding: EdgeInsets.zero,
             children: [

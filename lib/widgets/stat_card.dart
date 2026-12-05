@@ -46,8 +46,7 @@ class CompletionGradeCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               grade,
-              style: TextStyle(
-                fontSize: 28,
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: color,
               ),

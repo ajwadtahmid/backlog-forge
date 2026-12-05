@@ -165,8 +165,7 @@ class _PlaytimeDialogState extends State<PlaytimeDialog> {
             const SizedBox(height: 8),
             Text(
               'Steam games will have this overwritten on next sync.',
-              style: TextStyle(
-                fontSize: 11,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
@@ -256,8 +255,8 @@ class _HltbDialogState extends State<HltbDialog> {
       : Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Text(_error!,
-              style: TextStyle(
-                  fontSize: 12, color: Theme.of(context).colorScheme.error)),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.error)),
         );
 
   @override
@@ -292,8 +291,7 @@ class _HltbDialogState extends State<HltbDialog> {
           Builder(
             builder: (context) => Text(
               'Leave a field blank to clear it.',
-              style: TextStyle(
-                fontSize: 12,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),

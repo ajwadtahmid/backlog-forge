@@ -69,9 +69,8 @@ class _NoArtwork extends StatelessWidget {
         fit: BoxFit.scaleDown,
         child: Text(
           'No Artwork',
-          style: TextStyle(
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: cs.onSurfaceVariant,
-            fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
         ),

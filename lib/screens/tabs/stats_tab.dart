@@ -160,11 +160,10 @@ class _HeroCard extends StatelessWidget {
                   child: Center(
                     child: Text(
                       stats.grade,
-                      style: TextStyle(
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         color: CompletionGradeCard.gradeTextColor(stats.grade, cs),
                         fontWeight: FontWeight.bold,
-                        fontSize: 20,
-                      ),
+                        ),
                     ),
                   ),
                 ),

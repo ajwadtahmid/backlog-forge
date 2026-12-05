@@ -31,8 +31,7 @@ class NotesSection extends StatelessWidget {
         ),
         child: Text(
           hasNotes ? notes! : 'Tap to add notes…',
-          style: TextStyle(
-            fontSize: 13,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: hasNotes ? cs.onSurface : cs.onSurfaceVariant,
             fontStyle: hasNotes ? FontStyle.normal : FontStyle.italic,
           ),
@@ -125,8 +124,7 @@ class ToggleRow<T> extends StatelessWidget {
                         Flexible(
                           child: Text(
                             opt.label,
-                            style: TextStyle(
-                              fontSize: 13,
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               fontWeight: isSelected
                                   ? FontWeight.w600
                                   : FontWeight.w400,
@@ -217,8 +215,7 @@ class SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text.toUpperCase(),
-      style: TextStyle(
-        fontSize: 11,
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
         fontWeight: FontWeight.w700,
         letterSpacing: 1.2,
         color: Theme.of(context).colorScheme.primary,
@@ -280,12 +277,11 @@ class HltbChip extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontSize: 11, color: color)),
+          Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color)),
           const SizedBox(height: 2),
           Text(
             '${hours.toStringAsFixed(1)}h',
-            style: TextStyle(
-              fontSize: 16,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
               color: color,
             ),
