@@ -86,7 +86,7 @@ class SyncNotifier extends Notifier<SyncState> {
       final db = ref.read(databaseProvider);
       final steamGames = await _steamService.getOwnedGames(steamId);
 
-      await upsertSteamGames(db, steamGames, steamId);
+      final changes = await upsertSteamGames(db, steamGames, steamId);
 
       final allGames = await db.gamesDao.getAllGames(steamId);
       final hltbSync = HltbSyncService(
@@ -107,7 +107,12 @@ class SyncNotifier extends Notifier<SyncState> {
       // Always recalculate — status correctness matters more than skipping a
       // cheap pass. The recalculator already diffs and skips unchanged rows.
       final autoCompleted = await db.gamesDao.recalculateAllStatuses(steamId);
-      state = SyncState(notification: buildSyncNotification(autoCompleted, hltbResult));
+      state = SyncState(notification: buildSyncNotification(
+        autoCompleted,
+        hltbResult,
+        added: changes.added,
+        playtimeUpdated: changes.playtimeUpdated,
+      ));
     } catch (e, st) {
       AppLogger.instance.error('Sync failed', e, st);
       state = SyncState(
@@ -125,15 +130,29 @@ class SyncNotifier extends Notifier<SyncState> {
     }
   }
 
+  /// Writes the fetched library and reports what changed: games that were not
+  /// in the database yet, and games whose playtime moved.
   @visibleForTesting
-  static Future<void> upsertSteamGames(
+  static Future<({int added, int playtimeUpdated})> upsertSteamGames(
     AppDatabase db,
     List<SteamGame> steamGames,
     String steamId,
   ) async {
     final now = DateTime.now();
+    var added = 0;
+    var playtimeUpdated = 0;
     await db.transaction(() async {
+      final known = {
+        for (final g in await db.gamesDao.getAllGames(steamId))
+          g.appId: g.playtimeMinutes,
+      };
       for (final game in steamGames) {
+        final before = known[game.appId];
+        if (before == null) {
+          added++;
+        } else if (before != game.playtimeMinutes) {
+          playtimeUpdated++;
+        }
         await db.into(db.games).insert(
           GamesCompanion.insert(
             steamId: steamId,
@@ -154,14 +173,23 @@ class SyncNotifier extends Notifier<SyncState> {
         );
       }
     });
+    return (added: added, playtimeUpdated: playtimeUpdated);
   }
 
   @visibleForTesting
   static String? buildSyncNotification(
     int autoCompleted,
-    HltbSyncResult hltbResult,
-  ) {
+    HltbSyncResult hltbResult, {
+    int added = 0,
+    int playtimeUpdated = 0,
+  }) {
     final parts = <String>[];
+    final changes = [
+      if (added > 0) '$added new ${added == 1 ? 'game' : 'games'}',
+      if (playtimeUpdated > 0)
+        '$playtimeUpdated playtime ${playtimeUpdated == 1 ? 'update' : 'updates'}',
+    ];
+    if (changes.isNotEmpty) parts.add('${changes.join(', ')}.');
     if (autoCompleted > 0) {
       final s = autoCompleted == 1 ? 'game' : 'games';
       parts.add('$autoCompleted $s automatically marked completed based on playtime.');
