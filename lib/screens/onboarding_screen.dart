@@ -5,7 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:drift/drift.dart' show Value;
+import '../models/play_style.dart';
 import '../providers/auth_provider.dart';
+import '../providers/database_provider.dart';
+import '../services/database/app_database.dart';
+import 'setup_step.dart';
 import '../services/api_config.dart';
 import '../services/app_logger.dart';
 import '../services/steam_auth_service.dart';
@@ -120,13 +125,57 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   bool _busy = false;
 
+  /// Set once someone has signed in (or chosen guest) and is on the setup
+  /// step; they are not signed in to the app until that step is done.
+  String? _pendingId;
+  PlayStyle _initialStyle = PlayStyle.essential;
+  double _initialBudget = 0;
+
   Future<void> _startSignIn() async {
     setState(() => _busy = true);
     try {
       final steamId = await _runSteamSignIn(ref);
       // A failure has already set its message; a cancel shows nothing.
       if (steamId == null) return;
-      await ref.read(authProvider.notifier).completeSignIn(steamId);
+      await _beginSetup(steamId);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Shows the setup step, starting from what this account already has so a
+  /// returning user does not lose their choices.
+  Future<void> _beginSetup(String steamId) async {
+    final dao = ref.read(databaseProvider).settingsDao;
+    await dao.seedIfAbsent(steamId);
+    final saved = await dao.read(steamId);
+    if (!mounted) return;
+    setState(() {
+      _initialStyle = saved.completionThreshold.toPlayStyle;
+      _initialBudget = saved.dailyBudgetHours;
+      _pendingId = steamId;
+    });
+  }
+
+  Future<void> _finishSetup(PlayStyle style, double budget) async {
+    final id = _pendingId;
+    if (id == null) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(databaseProvider).settingsDao.write(
+            AppSettingsCompanion(
+              completionThreshold: Value(style.name),
+              dailyBudgetHours: Value(budget),
+            ),
+            id,
+          );
+      await ref.read(authProvider.notifier).completeSignIn(id);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -137,6 +186,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final errorMsg = ref.watch(signInErrorProvider);
+
+    if (_pendingId != null) {
+      return SetupStep(
+        key: ValueKey(_pendingId),
+        initialStyle: _initialStyle,
+        initialBudget: _initialBudget,
+        busy: _busy,
+        onContinue: _finishSetup,
+        onBack: () => setState(() => _pendingId = null),
+      );
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -219,9 +279,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         : () async {
                             setState(() => _busy = true);
                             try {
-                              await ref
-                                  .read(authProvider.notifier)
-                                  .completeSignIn(AuthNotifier.guestSteamId);
+                              await _beginSetup(AuthNotifier.guestSteamId);
                             } catch (e) {
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
