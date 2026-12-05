@@ -110,26 +110,31 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   /// so the nav bar keeps its own text at normal size and shows just the
   /// selected label; the icons stay and every destination keeps its tooltip
   /// and screen-reader label.
+  ///
+  /// The MediaQuery below is rebuilt from this screen's context, which still
+  /// has the status-bar inset the Scaffold would otherwise strip for its bottom
+  /// bar; NavigationBar's SafeArea would turn that inset into an empty strip
+  /// above the icons, so the top padding is removed here.
   Widget _buildNavBar(BuildContext context) {
     final large = isLargeText(context);
     return MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        textScaler: large ? TextScaler.noScaling : null,
-      ),
+      data: MediaQuery.of(context).removePadding(removeTop: true).copyWith(
+            textScaler: large ? TextScaler.noScaling : null,
+          ),
       child: NavigationBar(
+        height: 64,
         labelBehavior: large
             ? NavigationDestinationLabelBehavior.onlyShowSelected
             : NavigationDestinationLabelBehavior.alwaysShow,
-              selectedIndex: _selectedIndex,
-              onDestinationSelected: (i) =>
-                  setState(() => _selectedIndex = i),
-              destinations: _destinations
-                  .map((d) => NavigationDestination(
-                        icon: Icon(d.icon),
-                        selectedIcon: Icon(d.selectedIcon),
-                        label: d.label,
-                      ))
-                  .toList(),
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+        destinations: _destinations
+            .map((d) => NavigationDestination(
+                  icon: Icon(d.icon),
+                  selectedIcon: Icon(d.selectedIcon),
+                  label: d.label,
+                ))
+            .toList(),
       ),
     );
   }
