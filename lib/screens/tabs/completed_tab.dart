@@ -5,6 +5,8 @@ import '../../providers/sort_provider.dart';
 import '../../providers/game_actions_provider.dart';
 import '../../services/database/app_database.dart';
 import '../../services/database/games_dao.dart';
+import '../../util/completed_years.dart';
+import '../../util/number_format.dart';
 import 'game_list_tab_shared.dart';
 
 const _kCompletedSortModes = [
@@ -101,6 +103,53 @@ class _CompletedTabState extends ConsumerState<CompletedTab>
     );
   }
 
+  Widget _buildYearChips(List<int> years, int? current) {
+    if (years.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 2, 10, 2),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          ChoiceChip(
+            label: const Text('All'),
+            selected: current == null,
+            showCheckmark: false,
+            onSelected: (_) =>
+                ref.read(completedYearProvider.notifier).set(null),
+            visualDensity: VisualDensity.compact,
+          ),
+          for (final y in years)
+            ChoiceChip(
+              label: Text(y == kUndatedYear ? 'No date' : '$y'),
+              selected: current == y,
+              showCheckmark: false,
+              onSelected: (_) =>
+                  ref.read(completedYearProvider.notifier).set(y),
+              visualDensity: VisualDensity.compact,
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// "2026 · 14 games · 312 h played" for the chosen year.
+  Widget _buildYearSummary(int year, List<Game> inYear) {
+    final tt = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final hours = formatCount(hoursPlayed(inYear).round());
+    final label = year == kUndatedYear ? 'No completion date' : '$year';
+    final n = inYear.length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Text(
+        '$label · $n ${n == 1 ? 'game' : 'games'} · $hours h played',
+        style: tt.bodyMedium?.copyWith(
+            color: cs.onSurfaceVariant, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+
   Widget _extraChip(String label, ExtraFilter f, ExtraFilter current) {
     final selected = current == f;
     return FilterChip(
@@ -118,16 +167,25 @@ class _CompletedTabState extends ConsumerState<CompletedTab>
   Widget build(BuildContext context) {
     final sortMode = ref.watch(completedSortModeProvider);
     final extraFilter = ref.watch(completedExtraFilterProvider);
-    final gamesFuture = ref.watch(completedSortedProvider);
+    final allCompleted = ref.watch(completedSortedProvider);
 
-    final activeFilters = extraFilter != ExtraFilter.any ? 1 : 0;
+    final years = completedYears(allCompleted.asData?.value ?? const []);
+    // A year with no games left (after a clear, say) falls back to all years.
+    final chosen = ref.watch(completedYearProvider);
+    final year = years.contains(chosen) ? chosen : null;
+    final gamesFuture = allCompleted.whenData((l) => completedIn(l, year));
+
+    final activeFilters =
+        (extraFilter != ExtraFilter.any ? 1 : 0) + (year != null ? 1 : 0);
 
     return buildGameListBody(
       gamesFuture: gamesFuture,
       activeFilters: activeFilters,
       onRetry: () => ref.invalidate(completedSortedProvider),
-      onClearFilters: () =>
-          ref.read(completedExtraFilterProvider.notifier).set(ExtraFilter.any),
+      onClearFilters: () {
+        ref.read(completedExtraFilterProvider.notifier).set(ExtraFilter.any);
+        ref.read(completedYearProvider.notifier).set(null);
+      },
       searchHint: 'Search completed…',
       emptyText: 'No games completed yet',
       emptyIcon: Icons.emoji_events_outlined,
@@ -135,6 +193,8 @@ class _CompletedTabState extends ConsumerState<CompletedTab>
       extraControls: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (year != null)
+            _buildYearSummary(year, gamesFuture.asData?.value ?? const []),
           ExpansionTile(
             initiallyExpanded: false,
             title: Text(
@@ -145,6 +205,20 @@ class _CompletedTabState extends ConsumerState<CompletedTab>
             children: [
               const FilterGroupHeading('Sort by'),
               _buildSortChips(sortMode),
+              if (years.isNotEmpty) ...[
+                const FilterGroupHeading('Completed in'),
+                _buildYearChips(years, year),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                  child: Text(
+                    'A completion date is when the game was marked completed. '
+                    'For games the app completed on its own, that is when it '
+                    'noticed.',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
+                ),
+              ],
               const FilterGroupHeading('Show only'),
               _buildExtraFilterChips(extraFilter),
             ],

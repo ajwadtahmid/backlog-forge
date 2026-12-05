@@ -63,6 +63,18 @@ final backlogSortModeProvider =
 final completedSortModeProvider = NotifierProvider<_CompletedSortNotifier, SortMode>(
     _CompletedSortNotifier.new);
 
+/// The year chosen on the Completed tab, or null for all years. Kept in memory
+/// only: it is a way of looking at the list, not a setting.
+class _CompletedYearNotifier extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void set(int? year) => state = year;
+}
+
+final completedYearProvider =
+    NotifierProvider<_CompletedYearNotifier, int?>(_CompletedYearNotifier.new);
+
 final backlogFilterProvider = NotifierProvider<_BacklogFilterNotifier, LengthFilter>(
     _BacklogFilterNotifier.new);
 
