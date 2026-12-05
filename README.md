@@ -70,7 +70,7 @@ Designed for PC gamers who own large Steam libraries and want a structured, low-
 
 - **Steam Library Sync** — Automatically imports your entire Steam library. BacklogForge fetches HowLongToBeat estimates for every title in the background with live sync progress, so your backlog is always up to date.
 
-- **Automatic Completion Tracking** — Compares your actual playtime against HowLongToBeat targets to mark games as completed, in progress, or unstarted — no manual input needed. Supports Essential, Extended, and Completionist targets per game.
+- **Automatic Completion Tracking** — Compares your actual playtime against HowLongToBeat targets to mark games as completed, in progress, or unstarted — no manual input needed. Supports Essential, Extended, and Completionist targets per game, and a first-run "Set your pace" page asks for your default play style and daily budget up front.
 
 - **Play Next Recommendations** — Two modes to cut through decision paralysis: Shuffle picks a weighted random game from your backlog, while Endgame surfaces games you're closest to finishing: Almost Done (50% or more through your target) or Quickest (fewest hours left).
 
@@ -95,7 +95,9 @@ Designed for PC gamers who own large Steam libraries and want a structured, low-
 - **Steam library sync** — imports all games from your Steam account automatically
 - **Guest / offline mode** — use the app without a Steam account; add games manually
 - **HowLongToBeat integration** — fetches Essential, Extended, and Completionist estimates per title straight from your device, matching games by Steam app ID where HLTB has the link
-- **Sync progress feedback** — live counter shows HLTB fetch progress during sync
+- **Sync progress feedback** — live counter shows HLTB fetch progress during sync, the screen stays awake while it runs, and the closing message says how many games were new and how many had their playtime updated
+- **First-run setup** — after signing in (or choosing guest mode), a "Set your pace" page asks for your play style and daily budget, with defaults already chosen
+- **Steam account in Settings** — shows the signed-in Steam name and a copyable Steam ID
 - **Automatic completion detection** — marks a game completed when playtime meets the target
 - **Configurable play style** — choose Essential, Extended, or Completionist as your personal target per game
 - **Manual status override** — set any game to Playing or Completed regardless of playtime
@@ -108,14 +110,16 @@ Designed for PC gamers who own large Steam libraries and want a structured, low-
 - **Length filter** — filter backlog by game length (Short / Medium / Long / No Data)
 - **Sort & search** — sort the backlog by name, progress, shortest or longest time left, unplayed (oldest added first) or rating, and the completed list by name, progress, length or rating; search ignores case, punctuation and spacing ("witcher3" finds "The Witcher 3")
 - **Rated and notes filters** — show only rated games or games with notes
+- **Completed by year** — pick a year on the Completed tab to see only the games finished then, with their count and hours played; completion dates are when a game was marked completed
 - **Manual game search** — add titles that are not in your Steam library
 - **Background sync** — automatically re-syncs your library every 2 hours while the app is open
-- **Export & import** — back up your full library (including notes, ratings, and manual games) as JSON, or export a CSV for a spreadsheet
+- **Export & import** — back up your full library (including notes, ratings, and manual games) as JSON, or export a CSV for a spreadsheet; on phones the file goes through the share sheet, on desktop through a save dialog
 - **Merge on import** — games already in your library are updated in place; notes, ratings, status overrides and dates are kept unless the backup has its own value, and out-of-range values in a file are ignored
 - **Import dry-run preview** — see exactly which games will be added or merged before confirming
 - **Dark by default** — new installs start in the dark theme; switch to light or follow the system in Settings, and the choice is remembered
 - **Fonts** — Space Grotesk, Inter or JetBrains Mono (all bundled with the app), or the system font, chosen in Settings → Appearance
-- **Large text and wide screens** — layouts adapt to a large system font size, to landscape, and to tablets and desktop windows
+- **Large text and wide screens** — layouts adapt to a large system font size, to landscape, and to tablets and desktop windows; at a large font the bottom bar shows icons only
+- **Slim bottom bar** — a 64 dp navigation bar styled from the app theme, so lists get more room
 - **Offline-first** — all data stored locally in SQLite; no cloud sync required
 
 ---
@@ -208,7 +212,7 @@ Then set `BACKEND_URL` and `CLIENT_TOKEN` in `.env` and regenerate as above.
 
 ### Releases
 
-Pushing a tag of the form `vX.Y.Z` (for example `v1.2.0`) starts the release workflow: it runs `flutter analyze` and `flutter test`, and only if both pass builds the Android bundle, the Windows installer and the Linux AppImage (it does not build the iOS app). Tags with anything else in them (`v1.2.0-rc1`, `vtest`) do nothing, and there is no check on ordinary pushes or pull requests, so run `flutter analyze` and `flutter test` (see Testing below) before tagging.
+Pushing a tag of the form `vX.Y.Z` (for example `v1.3.0`) starts the release workflow: it first checks that the tag matches the version in `pubspec.yaml`, runs `flutter analyze` and `flutter test`, and only if all of these pass builds the Android bundle, the Windows installer and the Linux AppImage (it does not build the iOS app). Tags with anything else in them (`v1.2.0-rc1`, `vtest`) do nothing, and there is no check on ordinary pushes or pull requests, so run `flutter analyze` and `flutter test` (see Testing below) before tagging.
 
 ### Testing
 
